@@ -41,3 +41,6 @@ Total vigente: 66 Selenium (61 anteriores + cinco novos). Baixar lista atual em 
 
 ## Código da compra exibido como texto
 Total vigente: 69 Selenium (66 anteriores + três regressões de QA-PILA-005). Exercita texto persistido com marcação/evento benigno sem criar elementos/executar marcador; caracteres literais da conta com isolamento; código normal com QR/estado iguais após recarga. UI, storage e QR locais reais; não simula renderização nem valida pagamento externo. Critérios e limites em KNOWN_ISSUES.md; resultado final no PR #2/Actions.
+
+
+Lista de compras TXT: quatro cenários adicionais (73 no total) cobrem conteúdo integral por corredor, quantidades fracionárias/marca econômica, lista vazia, falha de URL/retry com edição não salva e conta com prévia preservada. Arquivos reais baixados pelo Chrome são lidos pelo Node. Mantém os 69 anteriores. O texto usa catálogo fictício, não restaura compras nem valida preço/pagamento externo. Critérios em qa/KNOWN_ISSUES.md.

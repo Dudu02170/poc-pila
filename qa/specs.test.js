@@ -547,3 +547,62 @@ scenario('codigo gerado normalmente continua literal com mesmo QR apos recarga',
  const {before}=await shoppingForReuse(p);assert.match(before.codigo,/^PLA-[A-Z2-9]{4}-\d{4}$/);await literalPaymentCode(p,before.codigo);await p.element('#bilhete .qr svg');const qr=await p.driver.executeScript('return document.querySelector("#bilhete .qr").innerHTML');
  await p.driver.navigate().refresh();await literalPaymentCode(p,before.codigo);await p.element('#bilhete .qr svg');assert.equal(await p.driver.executeScript('return document.querySelector("#bilhete .qr").innerHTML'),qr);assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await localSession(p),'visitante');
 });
+
+async function downloadedShoppingText(p){
+ await openCopy(p);const before=new Set(await readdir(p.downloadDir));let file;
+ await centeredClick(p,'#baixarListaCompras');await p.waitText('#listaComprasTexto','Download da lista de compras solicitado');
+ await p.driver.wait(async()=>{
+  for(const name of await readdir(p.downloadDir)){
+   if(before.has(name)||!name.endsWith('.txt'))continue;
+   const path=join(p.downloadDir,name);try{await readFile(path,'utf8');file=path;return true;}catch{}
+  }return false;
+ },10000,'lista TXT concluida pelo Chrome');return file;
+}
+scenario('baixa lista de compras por corredor com quantidades marcas e estimativas sem alterar estado',async p=>{
+ await guest(p);await basket(p);const initial=await savedGuestBasket(p);
+ const item=(g,qtd,eco=false)=>({...initial.cesta.find(i=>i.g===g),g,qtd,qtdPlena:qtd,eco});
+ const fixture={...initial,filtro:'vendido',cesta:[item('arroz',1,true),item('leite',2),item('banana',1.5)]};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.driver.navigate().refresh();await p.element('#catalogo');
+ const raw=await guestRaw(p),session=await localSession(p),file=await downloadedShoppingText(p);
+ assert.match(file,/pila-lista-de-compras\.txt$/);
+ assert.equal(await readFile(file,'utf8'),[
+  'PILA — Lista de compras','Produtos: 3','Orçamento: R$ 1300,00','',
+  'Corredor 1 — Hortifruti','- Banana | 1,5 kg | Banana caturra | R$ 10,35','',
+  'Corredor 4 — Frios e laticínios','- Leite | 2 L | Piá integral | R$ 11,20','',
+  'Corredor 5 — Mercearia salgada','- Arroz branco | 1 5kg | Essencial Super | R$ 19,90','',
+  'Total estimado: R$ 41,45','Valores do catálogo fictício. Não confirma preço ou pagamento.',''
+ ].join('\n'));
+ assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),fixture);assert.equal(await localSession(p),session);
+ assert.equal(await p.driver.executeScript('return document.getElementById("salvamentoAviso").hidden'),true);
+});
+scenario('lista de compras vazia informa motivo sem criar arquivo ou estado salvo',async p=>{
+ await guest(p);await openCopy(p);const before=await readdir(p.downloadDir),raw=await guestRaw(p),session=await localSession(p);
+ await centeredClick(p,'#baixarListaCompras');await p.waitText('#listaComprasTexto','A lista está vazia');
+ assert.deepEqual(await readdir(p.downloadDir),before);assert.equal(await guestRaw(p),raw);assert.equal(await localSession(p),session);
+});
+scenario('falha de TXT permite nova tentativa e copia edicao pendente sem liberar saida',async p=>{
+ await guest(p);await basket(p);const before=await savedGuestBasket(p),quantity=before.cesta.find(i=>i.g==='banana').qtd+1;
+ await failStateWrites(p);await centeredClick(p,'#catalogo [data-mais="banana"]');await p.waitText('#salvamentoAviso','Não foi possível salvar');
+ await openCopy(p);const files=await readdir(p.downloadDir);
+ await p.driver.executeScript('window.__qaShoppingURL=URL.createObjectURL;URL.createObjectURL=()=>{throw Error("QA download")};');
+ await centeredClick(p,'#baixarListaCompras');await p.waitText('#listaComprasTexto','Não foi possível baixar');
+ assert.deepEqual(await readdir(p.downloadDir),files);assert.deepEqual(await savedGuestBasket(p),before);
+ await p.driver.executeScript('URL.createObjectURL=window.__qaShoppingURL');
+ const file=await downloadedShoppingText(p),text=await readFile(file,'utf8');
+ assert.ok(text.includes(`- Banana | ${String(quantity).replace('.',',')} kg |`));
+ assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await localSession(p),'visitante');
+ assert.equal(await p.driver.executeScript('return document.getElementById("salvamentoAviso").hidden'),false);
+ await p.click('#sair');await p.waitText('#salvamentoAviso','Não foi possível salvar');assert.equal(await localSession(p),'visitante');
+});
+scenario('TXT da conta nao inclui cadastro ou sessao e preserva previa de restauracao',async p=>{
+ await guest(p);await basket(p);const visitor=await savedGuestBasket(p);await p.click('#sair');await p.element('#formEntrar');await register(p);
+ const accounts=await localAccounts(p),id=accounts[0].id;await p.click('[data-guarda="orcAtalho"] [data-v="1300"]');await p.click('#btMontar');await p.element('#catalogo');
+ await p.driver.wait(async()=>!!(await storedState(p,id))?.cesta?.length,5000);const original=await storedState(p,id);
+ await chooseCopy(p,JSON.stringify({...original,cesta:incrementedBasket(original,'banana')}));await p.waitText('#restauracaoTexto','Cópia válida');
+ const summary=await p.text('#resumoCopia'),items=await p.text('#itensCopia'),file=await downloadedShoppingText(p),text=await readFile(file,'utf8');
+ for(const value of ['qa@example.test','SenhaQA123!','Pessoa QA'])assert.equal(text.includes(value),false);
+ assert.equal(await p.text('#resumoCopia'),summary);assert.equal(await p.text('#itensCopia'),items);
+ assert.deepEqual(await storedState(p,id),original);assert.deepEqual(await savedGuestBasket(p),visitor);
+ assert.deepEqual(await localAccounts(p),accounts);assert.equal(await localSession(p),id);
+});

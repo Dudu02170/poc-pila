@@ -842,6 +842,9 @@ body.com-barra main{padding-bottom:150px}
         <p id="copiaAtualAjuda">Guarde uma cópia dos campos e itens atuais desta aba antes de substituir a lista ou começar outra compra. Confira o arquivo baixado; ele não inclui contas nem confirma pagamentos.</p>
         <button class="btn btn-v" type="button" id="copiarListaAtual" aria-describedby="copiaAtualAjuda">Baixar lista atual</button>
         <p id="copiaAtualTexto" role="status" aria-live="polite"></p>
+        <p id="listaComprasAjuda">Para consultar fora do app, baixe os produtos por corredor com quantidades, marcas e valores estimados. O texto não serve para restaurar a compra.</p>
+        <button class="btn btn-v" type="button" id="baixarListaCompras" aria-describedby="listaComprasAjuda">Baixar lista de compras (.txt)</button>
+        <p id="listaComprasTexto" role="status" aria-live="polite"></p>
         <p id="copiaAjuda">Escolha um arquivo JSON de lista do Pila (até 1 MiB). Confira a prévia antes de confirmar. A restauração mantém produtos, quantidades e perfil, mas inicia uma nova compra sem marcações ou código anterior. Não importa contas nem pagamentos.</p>
         <label for="arquivoCopia">Arquivo da lista</label>
         <input id="arquivoCopia" type="file" accept=".json,application/json" aria-describedby="copiaAjuda">
@@ -1407,6 +1410,7 @@ function lerEstado(){
 function carregarEstado(resultado = lerEstado()){
   limparCopia();
   $("#copiaAtualTexto").textContent = "";
+  $("#listaComprasTexto").textContent = "";
   clearTimeout(salvaTimer); salvaTimer = null; estadoPendente = false;
   leituraBloqueada = !resultado.ok;
   rawConhecido = resultado.raw; conflitoEstado = false;
@@ -1464,6 +1468,36 @@ $("#copiarListaDaAba").addEventListener("click", () => {
   if (estadoPendente) baixarListaDaAba("#recuperacaoTexto");
 });
 $("#copiarListaAtual").addEventListener("click", () => baixarListaDaAba("#copiaAtualTexto"));
+function textoListaCompras(){
+  const linhas = ["PILA — Lista de compras", `Produtos: ${S.cesta.length}`, `Orçamento: ${real(S.orcamento)}`];
+  const corredores = agrupaPorCorredor(S.cesta);
+  Object.keys(corredores).map(Number).sort((a, b) => a - b).forEach(n => {
+    linhas.push("", `Corredor ${n} — ${CORR[n].nome}`);
+    corredores[n].forEach(i => {
+      const g = GRUPO[i.g], p = produtoDe(i);
+      linhas.push(`- ${g.nome} | ${String(i.qtd).replace(".", ",")} ${g.un} | ${p.m} | ${real(subtotal(i))}`);
+    });
+  });
+  linhas.push("", `Total estimado: ${real(total())}`, "Valores do catálogo fictício. Não confirma preço ou pagamento.");
+  return linhas.join("\n") + "\n";
+}
+$("#baixarListaCompras").addEventListener("click", () => {
+  if (!USUARIO) return;
+  const texto = $("#listaComprasTexto");
+  if (!S.cesta.length){ texto.textContent = "A lista está vazia. Adicione produtos antes de baixar."; return; }
+  let url;
+  try {
+    url = URL.createObjectURL(new Blob([textoListaCompras()], { type:"text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = "pila-lista-de-compras.txt"; link.hidden = true;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    texto.textContent = "Download da lista de compras solicitado. Confira o arquivo; a compra e a cópia de restauração não foram alteradas.";
+  } catch (e) {
+    if (url) URL.revokeObjectURL(url);
+    texto.textContent = "Não foi possível baixar a lista de compras. Tente novamente; os dados não foram alterados.";
+  }
+});
 $("#usarListaTemporaria").addEventListener("click", () => {
   if (!USUARIO || !leituraBloqueada || typeof rawInvalido !== "string") return;
   const esperado = rawInvalido;
