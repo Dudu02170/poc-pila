@@ -1,5 +1,6 @@
 import { readFile, readdir, writeFile } from 'node:fs/promises';
 import { join } from 'node:path';
+import { Key } from 'selenium-webdriver';
 import { scenario, assert, until } from './support.js';
 async function guest(p) { await p.open(); await p.click('#btVisitante'); await p.element('#orc'); }
 async function plan(p) { await guest(p); await p.element('#orc'); }
@@ -618,7 +619,9 @@ scenario('busca do catalogo aceita nomes e marcas sem acentos mantendo a lista',
  }
  await p.fill('#busca','<img id="qa-search-text">');await p.waitText('#catalogo','Nada encontrado');assert.deepEqual(await catalogIds(p),[]);
  assert.equal(await p.driver.executeScript('return document.getElementById("qa-search-text")'),null);
- await p.fill('#busca','');assert.ok((await catalogIds(p)).length>3);
+ // WebDriver clear() does not dispatch input; delete one typed character as a user would.
+ await p.fill('#busca','x');await (await p.element('#busca')).sendKeys(Key.BACK_SPACE);
+ assert.equal(await (await p.element('#busca')).getAttribute('value'),'');assert.ok((await catalogIds(p)).length>3);
  assert.equal(await guestRaw(p),raw);assert.deepEqual((await savedGuestBasket(p)).cesta,before.cesta);assert.equal(await p.text('#bTotal'),total);
 });
 scenario('busca normalizada respeita restricoes cesta e corredor selecionados',async p=>{
