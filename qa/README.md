@@ -44,3 +44,6 @@ Total vigente: 69 Selenium (66 anteriores + três regressões de QA-PILA-005). E
 
 
 Lista de compras TXT: quatro cenários adicionais (73 no total) cobrem conteúdo integral por corredor, quantidades fracionárias/marca econômica, lista vazia, falha de URL/retry com edição não salva e conta com prévia preservada. Arquivos reais baixados pelo Chrome são lidos pelo Node. Mantém os 69 anteriores. O texto usa catálogo fictício, não restaura compras nem valida preço/pagamento externo. Critérios em qa/KNOWN_ISSUES.md.
+
+## Busca sem acentos
+Total vigente: 76 cenários Selenium (73 anteriores + três). Nome/marca no catálogo e nome no mercado usam comparação normalizada; grafia e dados originais preservados. Cobre caixa/espaços, acentos compostos/decompostos, marca, resultado vazio/texto literal/limpeza, filtros de corredor/cesta/restrições, mínimo da busca do mercado, exclusão de item já adicionado e preservação da cesta/Storage durante consulta. Duas fixtures fictícias explícitas nos testes; servidor, dependências e asserções anteriores inalterados. Resultado/JUnit no PR #2/Actions. Sem backend Java, integração de pagamento/PDV ou serviço real.

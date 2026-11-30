@@ -606,3 +606,46 @@ scenario('TXT da conta nao inclui cadastro ou sessao e preserva previa de restau
  assert.deepEqual(await storedState(p,id),original);assert.deepEqual(await savedGuestBasket(p),visitor);
  assert.deepEqual(await localAccounts(p),accounts);assert.equal(await localSession(p),id);
 });
+
+const catalogIds=p=>p.driver.executeScript('return [...document.querySelectorAll("#catalogo [data-mais]")].map(e=>e.dataset.mais)');
+const marketIds=p=>p.driver.executeScript('return [...document.querySelectorAll("#resBuscaMerc [data-addmerc]")].map(e=>e.dataset.addmerc)');
+scenario('busca do catalogo aceita nomes e marcas sem acentos mantendo a lista',async p=>{
+ await guest(p);await basket(p);await p.click('#abas [data-aba="todos"]');
+ await p.driver.wait(async()=>(await savedGuestBasket(p))?.aba==='todos',5000);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p),total=await p.text('#bTotal');
+ for(const [query,id,name] of [['  CAFE  ','cafe','Café torrado'],['feijao','feijao','Feijão preto'],['ACUCAR','acucar','Açúcar'],['uniao','acucar','Açúcar'],['cafe\u0301','cafe','Café torrado']]){
+  await p.fill('#busca',query);assert.deepEqual(await catalogIds(p),[id]);await p.waitText('#catalogo .nome',name);
+ }
+ await p.fill('#busca','<img id="qa-search-text">');await p.waitText('#catalogo','Nada encontrado');assert.deepEqual(await catalogIds(p),[]);
+ assert.equal(await p.driver.executeScript('return document.getElementById("qa-search-text")'),null);
+ await p.fill('#busca','');assert.ok((await catalogIds(p)).length>3);
+ assert.equal(await guestRaw(p),raw);assert.deepEqual((await savedGuestBasket(p)).cesta,before.cesta);assert.equal(await p.text('#bTotal'),total);
+});
+scenario('busca normalizada respeita restricoes cesta e corredor selecionados',async p=>{
+ await guest(p);await basket(p);const initial=await savedGuestBasket(p),fixture={...initial,restricoes:['gluten'],aba:'todos',cesta:initial.cesta.filter(i=>i.g==='feijao')};
+ assert.equal(fixture.cesta.length,1);
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));await p.driver.navigate().refresh();await p.element('#catalogo');
+ await p.fill('#busca','PAO');assert.deepEqual(await catalogIds(p),['pao_sg']);await p.waitText('#catalogo','Pão sem glúten');
+ await centeredClick(p,'#abas [data-aba="carrinho"]');assert.deepEqual(await catalogIds(p),[]);
+ await p.fill('#busca','FEIJAO');assert.deepEqual(await catalogIds(p),['feijao']);
+ await centeredClick(p,'#abas [data-aba="6"]');assert.deepEqual(await catalogIds(p),[]);
+ await p.fill('#busca','cafe');assert.deepEqual(await catalogIds(p),['cafe']);
+ await p.driver.wait(async()=>(await savedGuestBasket(p))?.aba==='6',5000);
+ const persisted=await savedGuestBasket(p);assert.deepEqual(persisted.cesta,fixture.cesta);assert.deepEqual(persisted.restricoes,['gluten']);
+});
+scenario('busca do mercado ignora acentos preserva consulta e adiciona sem duplicar',async p=>{
+ await guest(p);await basket(p);const initial=await savedGuestBasket(p),fixture={...initial,cesta:initial.cesta.filter(i=>i.g==='banana'),abreBusca:false,buscaMerc:''};
+ assert.equal(fixture.cesta.length,1);await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));await p.driver.navigate().refresh();await p.element('#catalogo');
+ await p.click('#troca [data-modo="mercado"]');await p.element('#rotaCorpo');await centeredClick(p,'#dobraBusca summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p))?.abreBusca===true,5000);const raw=await guestRaw(p),before=await savedGuestBasket(p);
+ for(const [query,id] of [['  CAFE  ','cafe'],['FEIJAO','feijao'],['acucar','acucar'],['cafe\u0301','cafe']]){
+  await p.fill('#buscaMerc',query);assert.deepEqual(await marketIds(p),[id]);
+ }
+ await p.fill('#buscaMerc','é');assert.deepEqual(await marketIds(p),[]);
+ await p.fill('#buscaMerc','<img id="qa-market-text">');await p.waitText('#resBuscaMerc','Nada com');assert.equal(await p.driver.executeScript('return document.getElementById("qa-market-text")'),null);
+ assert.equal(await guestRaw(p),raw);
+ await p.fill('#buscaMerc','cafe');await centeredClick(p,'#resBuscaMerc [data-addmerc="cafe"]');
+ await p.driver.wait(async()=>(await savedGuestBasket(p))?.cesta?.length===2,5000);
+ const after=await savedGuestBasket(p);assert.deepEqual(after.cesta[0],before.cesta[0]);assert.equal(after.cesta.filter(i=>i.g==='cafe').length,1);assert.equal(after.cesta[1].qtd,1);
+ assert.deepEqual(await marketIds(p),[]);await p.waitText('#resBuscaMerc','Nada com');await p.waitText('.corredor-atual','Café torrado');
+});

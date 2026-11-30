@@ -2030,14 +2030,17 @@ $("#abas").addEventListener("click", e => {
   S.aba = b.dataset.aba; desenharAbas(); desenharCatalogo(); salvar();
 });
 
+function normalizarBusca(texto){
+  return texto.normalize("NFD").replace(/[\u0300-\u036f]/g, "").trim().toLowerCase();
+}
 function desenharCatalogo(){
-  const busca = S.busca.trim().toLowerCase();
+  const busca = normalizarBusca(S.busca);
   let grupos = D.grupos.filter(g => permitido(g.id));
   if (S.aba === "carrinho") grupos = grupos.filter(g => noCarrinho(g.id));
   else if (S.aba !== "todos") grupos = grupos.filter(g => g.corredor == S.aba);
   if (busca) grupos = grupos.filter(g =>
-    g.nome.toLowerCase().includes(busca) ||
-    (escolher(g.id, S.filtro)?.m || "").toLowerCase().includes(busca));
+    normalizarBusca(g.nome).includes(busca) ||
+    normalizarBusca(escolher(g.id, S.filtro)?.m || "").includes(busca));
 
   if (!grupos.length){
     $("#catalogo").innerHTML = `<div class="vazio"><p>Nada encontrado para
@@ -2413,10 +2416,10 @@ $("#v-rota").addEventListener("click", e => {
   }
 });
 function buscaNoMercado(termo){
-  const t = termo.trim().toLowerCase(), alvo = $("#resBuscaMerc");
+  const t = normalizarBusca(termo), alvo = $("#resBuscaMerc");
   if (t.length < 2){ alvo.innerHTML = ""; return; }
   const achados = D.grupos.filter(g => permitido(g.id) && !noCarrinho(g.id) &&
-    g.nome.toLowerCase().includes(t)).slice(0, 8);
+    normalizarBusca(g.nome).includes(t)).slice(0, 8);
   alvo.innerHTML = achados.length ? achados.map(g => {
     const p = escolher(g.id, S.filtro);
     return `<div class="item">
