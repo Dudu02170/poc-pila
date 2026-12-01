@@ -428,6 +428,7 @@ body.com-barra main{padding-bottom:150px}
 .pegar[data-estado=faltou] .txt .n{text-decoration:line-through;color:var(--cinza)}
 .pegar[data-estado=faltou] .vl{color:var(--cinza);text-decoration:line-through}
 .pegar-linha{display:flex;align-items:stretch;border-bottom:1px solid var(--linha)}
+.pegar-linha[hidden]{display:none}
 .pegar-linha:last-child{border-bottom:none}
 .pegar-linha .pegar{border-bottom:none}
 .pegar-linha .acao-item{align-self:center;margin-right:10px}
@@ -1304,6 +1305,7 @@ const ESTADO_ZERO = () => ({
 });
 let S = ESTADO_ZERO();
 let USUARIO = null;
+let somentePendentesRota = false; // Filtro visual desta aba; não integra a lista salva.
 
 let salvaTimer = null;
 let estadoPendente = false;
@@ -1408,6 +1410,7 @@ function lerEstado(){
   } catch (e) { return { ok:false, raw }; }
 }
 function carregarEstado(resultado = lerEstado()){
+  somentePendentesRota = false;
   limparCopia();
   $("#copiaAtualTexto").textContent = "";
   $("#listaComprasTexto").textContent = "";
@@ -2325,6 +2328,9 @@ function desenharRota(){
   const abertos = itens.filter(i => estadoItem(i) === "aberto").length;
 
   $("#rotaCorpo").innerHTML = `
+    <label class="lembrar"><input type="checkbox" id="rotaSoPendentes"${somentePendentesRota ? " checked" : ""}
+      aria-controls="itensCorredor" aria-describedby="rotaFiltroTexto"> Somente pendentes neste corredor</label>
+    <p class="sub" id="rotaFiltroTexto" role="status"></p>
     <div class="tira-corr" id="tiraCorr" role="group" aria-label="Corredores da sua rota">
       ${rota.map(c => `<button data-corr="${c}" ${c === n ? 'aria-current="true"' : ""}
         class="${corredorPronto(c) ? "pronto" : ""}"
@@ -2336,7 +2342,7 @@ function desenharRota(){
         <div><h2>${CORR[n].nome}</h2><div class="d">${CORR[n].desc}</div></div>
         <div class="cnt">${pos + 1}º de ${rota.length}<br>${abertos ? abertos + " a pegar" : "tudo pego ✓"}</div>
       </header>
-      ${itens.map(i => linhaPegar(i)).join("")}
+      <div id="itensCorredor">${itens.map(i => linhaPegar(i)).join("")}</div>
     </section>
     <div class="nav-corr">
       <button class="btn btn-n btn-g" id="corrAnt" ${pos === 0 ? "disabled" : ""}>← Anterior</button>
@@ -2380,13 +2386,30 @@ function desenharRota(){
   bm.addEventListener("input", e => { S.buscaMerc = e.target.value; buscaNoMercado(e.target.value); });
   if (S.buscaMerc){ bm.value = S.buscaMerc; buscaNoMercado(S.buscaMerc); }
 
+  $("#rotaSoPendentes").addEventListener("change", e => {
+    somentePendentesRota = e.target.checked; aplicarFiltroRota();
+  });
+  aplicarFiltroRota();
   atualizarBarra();   /* mantém a barra de baixo e o topo do mercado em sincronia */
   if (rolagem) window.scrollTo(0, rolagem);
+}
+function aplicarFiltroRota(){
+  const linhas = $$("#itensCorredor .pegar-linha");
+  let abertos = 0;
+  linhas.forEach(linha => {
+    const aberto = linha.dataset.rotaEstado === "aberto";
+    if (aberto) abertos++;
+    linha.hidden = somentePendentesRota && !aberto;
+  });
+  $("#rotaFiltroTexto").textContent = !somentePendentesRota
+    ? "Mostrando todos os itens deste corredor."
+    : abertos ? `${abertos} ${abertos === 1 ? "item pendente neste corredor." : "itens pendentes neste corredor."}`
+    : "Nenhum item pendente neste corredor. Use Ver a lista inteira para rever as marcações.";
 }
 function linhaPegar(i){
   const p = produtoDe(i), g = GRUPO[i.g], est = estadoItem(i);
   const marca = est === "pego" ? "✓" : (est === "faltou" ? "✕" : "");
-  return `<div class="pegar-linha">
+  return `<div class="pegar-linha" data-rota-estado="${est}">
     <button class="pegar" data-pega="${i.g}" data-estado="${est}"
       aria-pressed="${est === "pego"}">
       <span class="marca-cx" aria-hidden="true">${marca}</span>

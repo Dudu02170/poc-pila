@@ -67,3 +67,5 @@ Arthur Porcher · Eduardo Fernandes · Leonardo Rocha · Matheus Barreiro · Mat
 ## Tecnologias
 
 HTML · CSS · JavaScript · localStorage · GitHub Pages
+
+No mercado, **Somente pendentes neste corredor** ajuda a consultar o que falta pegar. Itens pegos ou não encontrados ficam ocultos só no corredor atual; **Ver a lista inteira** permite revisar e desfazer marcações. O filtro mantém totais e dados da compra, acompanha a navegação desta aba e volta desligado ao recarregar.

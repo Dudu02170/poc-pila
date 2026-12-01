@@ -652,3 +652,60 @@ scenario('busca do mercado ignora acentos preserva consulta e adiciona sem dupli
  const after=await savedGuestBasket(p);assert.deepEqual(after.cesta[0],before.cesta[0]);assert.equal(after.cesta.filter(i=>i.g==='cafe').length,1);assert.equal(after.cesta[1].qtd,1);
  assert.deepEqual(await marketIds(p),[]);await p.waitText('#resBuscaMerc','Nada com');await p.waitText('.corredor-atual','Café torrado');
 });
+
+async function pendingRouteFixture(p){
+ await guest(p);await basket(p);const initial=await savedGuestBasket(p);
+ const item=(g,flags={})=>({g,qtd:1,qtdPlena:1,protegido:false,trocado:null,eco:false,...flags});
+ const fixture={...initial,modo:'mercado',corredorAtual:1,abreBusca:false,abreLista:false,buscaMerc:'',codigo:null,
+  cesta:[item('banana'),item('tomate',{pego:true}),item('batata',{faltou:true}),item('cafe')]};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.open('/index.html#/mercado/rota');await p.element('#rotaSoPendentes');await afterDebounce(p);
+ assert.deepEqual((await savedGuestBasket(p)).cesta,fixture.cesta);return fixture;
+}
+async function visibleRouteIds(p,scope='#itensCorredor'){
+ const elements=await p.driver.findElements({css:scope+' [data-pega]'}),ids=[];
+ for(const e of elements)if(await e.isDisplayed())ids.push(await e.getAttribute('data-pega'));
+ return ids.sort();
+}
+scenario('filtro de pendentes funciona pelo teclado sem gravar ou alterar resumo e lista',async p=>{
+ await pendingRouteFixture(p);const before=await savedGuestBasket(p),raw=await guestRaw(p),summary=await p.text('#mercPegos'),value=await p.text('#mercValor');
+ assert.deepEqual(await visibleRouteIds(p),['banana','batata','tomate']);
+ await p.driver.executeScript(`window.__qaRouteWrites=0;window.__qaRouteSetItem=Storage.prototype.setItem;
+  Storage.prototype.setItem=function(key){if(this===localStorage&&key==='pila.estado.visitante')window.__qaRouteWrites++;return window.__qaRouteSetItem.apply(this,arguments)};`);
+ const checkbox=await p.element('#rotaSoPendentes');await checkbox.sendKeys(Key.SPACE);
+ assert.equal(await checkbox.isSelected(),true);assert.deepEqual(await visibleRouteIds(p),['banana']);
+ await p.waitText('#rotaFiltroTexto','1 item pendente');
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'rotaSoPendentes');
+ await checkbox.sendKeys(Key.SPACE);assert.deepEqual(await visibleRouteIds(p),['banana','batata','tomate']);
+ await p.waitText('#rotaFiltroTexto','Mostrando todos');await afterDebounce(p);
+ assert.equal(await p.driver.executeScript('return window.__qaRouteWrites'),0);assert.equal(await guestRaw(p),raw);
+ assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await p.text('#mercPegos'),summary);assert.equal(await p.text('#mercValor'),value);
+});
+scenario('marcar ultimo pendente mostra vazio e lista inteira permite desfazer com filtro ativo',async p=>{
+ const fixture=await pendingRouteFixture(p);await centeredClick(p,'#rotaSoPendentes');
+ await centeredClick(p,'#itensCorredor [data-pega="banana"]');await p.waitText('#rotaFiltroTexto','Nenhum item pendente');
+ assert.deepEqual(await visibleRouteIds(p),[]);assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').pego===true,5000);
+ assert.deepEqual((await savedGuestBasket(p)).cesta,fixture.cesta.map(i=>i.g==='banana'?{...i,pego:true,faltou:false}:i));
+ await centeredClick(p,'#dobraLista summary');assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana','batata','cafe','tomate']);
+ await centeredClick(p,'#listaToda [data-pega="tomate"]');await p.waitText('#rotaFiltroTexto','1 item pendente');
+ assert.deepEqual(await visibleRouteIds(p),['tomate']);assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ await centeredClick(p,'#itensCorredor [data-faltou="tomate"]');await p.waitText('#rotaFiltroTexto','Nenhum item pendente');
+ await centeredClick(p,'#listaToda [data-faltou="batata"]');await p.waitText('#rotaFiltroTexto','1 item pendente');
+ assert.deepEqual(await visibleRouteIds(p),['batata']);
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='batata').faltou===false,5000);
+ const saved=await savedGuestBasket(p);assert.equal(saved.cesta.length,4);assert.equal(saved.cesta.find(i=>i.g==='tomate').faltou,true);
+ assert.deepEqual(saved.cesta.find(i=>i.g==='cafe'),fixture.cesta.find(i=>i.g==='cafe'));
+});
+scenario('filtro acompanha navegacao de corredores e recarga volta a mostrar todos',async p=>{
+ const fixture=await pendingRouteFixture(p);await centeredClick(p,'#rotaSoPendentes');
+ await centeredClick(p,'#tiraCorr [data-corr="6"]');assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ assert.deepEqual(await visibleRouteIds(p),['cafe']);await p.waitText('#rotaFiltroTexto','1 item pendente');
+ await centeredClick(p,'#corrAnt');assert.deepEqual(await visibleRouteIds(p),['banana']);
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).corredorAtual===1,5000);const before=await savedGuestBasket(p);
+ assert.deepEqual(before.cesta,fixture.cesta);assert.equal(Object.hasOwn(before,'somentePendentesRota'),false);
+ await p.driver.navigate().refresh();await p.element('#rotaSoPendentes');
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),false);assert.deepEqual(await visibleRouteIds(p),['banana','batata','tomate']);
+ assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await localSession(p),'visitante');
+});
