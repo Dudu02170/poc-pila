@@ -719,7 +719,7 @@ scenario('resumo do corredor distingue faltantes de pegos inclusive sem pendenci
  assert.equal(await corridorSummary(p),'1 pego 0 a pegar 2 não encontrados');
  await centeredClick(p,'#itensCorredor [data-faltou="tomate"]');
  assert.equal(await corridorSummary(p),'0 pegos 0 a pegar 3 não encontrados');
- const expected={...fixture,cesta:fixture.cesta.map(i=>i.g==='cafe'?i:{...i,pego:false,faltou:true})};
+ const expected={...fixture,cesta:fixture.cesta.map(i=>['banana','tomate'].includes(i.g)?{...i,pego:false,faltou:true}:i)};
  await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.filter(i=>i.faltou&&!i.pego).length===3,5000);
  assert.deepEqual((await savedGuestBasket(p)).cesta,expected.cesta);
  const before=await savedGuestBasket(p),raw=await guestRaw(p);
