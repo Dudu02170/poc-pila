@@ -50,3 +50,6 @@ Total vigente: 76 cenários Selenium (73 anteriores + três). Nome/marca no cat�
 
 ## Pendências no corredor atual
 Total vigente: 79 Selenium (76 anteriores + três novos). Controle por checkbox/teclado filtra somente as linhas do corredor atual; a lista inteira continua disponível para rever/desfazer marcações. Testa zero gravações ao alternar, foco e resumo preservados; último item marcado/estado vazio e desfazer pego/não encontrado; navegação com filtro ativo e recarga sem persistir a preferência. Usa quatro itens fictícios declarados no teste, UI e Storage reais no Chrome isolado. Asserções anteriores, servidor, fixture geral e dependências mantidos. Critérios/limites em KNOWN_ISSUES.md; resultado final no PR #2/Actions.
+
+## Resumo correto dos estados do corredor
+Total vigente: 81 Selenium (79 anteriores + dois de QA-PILA-007). Exercitam lista mista, todos não encontrados, filtro sem linhas, todos pegos, desfazer, navegação e recarga, com contagens singulares/plurais, cesta completa e sessão conferidas. Fixtures fictícias explícitas; handlers, renderizador e Storage reais em Chrome isolado. Não simula sucesso nem chama funções internas. Critérios/limites em KNOWN_ISSUES.md e resultado/logs no PR #2/Actions. Sem backend Java existente ou integração de pagamento.

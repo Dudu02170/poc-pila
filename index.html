@@ -2326,6 +2326,8 @@ function desenharRota(){
   const n = S.corredorAtual, pos = rota.indexOf(n);
   const itens = (agrupaPorCorredor(S.cesta)[n] || []);
   const abertos = itens.filter(i => estadoItem(i) === "aberto").length;
+  const pegos = itens.filter(i => estadoItem(i) === "pego").length;
+  const naoEncontrados = itens.filter(i => estadoItem(i) === "faltou").length;
 
   $("#rotaCorpo").innerHTML = `
     <label class="lembrar"><input type="checkbox" id="rotaSoPendentes"${somentePendentesRota ? " checked" : ""}
@@ -2340,7 +2342,9 @@ function desenharRota(){
       <header>
         <div class="numero">${n}</div>
         <div><h2>${CORR[n].nome}</h2><div class="d">${CORR[n].desc}</div></div>
-        <div class="cnt">${pos + 1}º de ${rota.length}<br>${abertos ? abertos + " a pegar" : "tudo pego ✓"}</div>
+        <div class="cnt">${pos + 1}º de ${rota.length}<br><span id="resumoCorredor" role="status">
+          ${pegos} ${pegos === 1 ? "pego" : "pegos"}<br>${abertos} a pegar<br>
+          ${naoEncontrados} ${naoEncontrados === 1 ? "não encontrado" : "não encontrados"}</span></div>
       </header>
       <div id="itensCorredor">${itens.map(i => linhaPegar(i)).join("")}</div>
     </section>

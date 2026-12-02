@@ -709,3 +709,40 @@ scenario('filtro acompanha navegacao de corredores e recarga volta a mostrar tod
  assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),false);assert.deepEqual(await visibleRouteIds(p),['banana','batata','tomate']);
  assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await localSession(p),'visitante');
 });
+
+const corridorSummary=async p=>(await p.text('#resumoCorredor')).replace(/\s+/g,' ').trim();
+scenario('resumo do corredor distingue faltantes de pegos inclusive sem pendencias',async p=>{
+ const fixture=await pendingRouteFixture(p);
+ assert.equal(await corridorSummary(p),'1 pego 1 a pegar 1 não encontrado');
+ assert.equal(await (await p.element('#resumoCorredor')).getAttribute('role'),'status');
+ await centeredClick(p,'#itensCorredor [data-faltou="banana"]');
+ assert.equal(await corridorSummary(p),'1 pego 0 a pegar 2 não encontrados');
+ await centeredClick(p,'#itensCorredor [data-faltou="tomate"]');
+ assert.equal(await corridorSummary(p),'0 pegos 0 a pegar 3 não encontrados');
+ const expected={...fixture,cesta:fixture.cesta.map(i=>i.g==='cafe'?i:{...i,pego:false,faltou:true})};
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.filter(i=>i.faltou&&!i.pego).length===3,5000);
+ assert.deepEqual((await savedGuestBasket(p)).cesta,expected.cesta);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);
+ await centeredClick(p,'#rotaSoPendentes');assert.deepEqual(await visibleRouteIds(p),[]);
+ assert.equal(await corridorSummary(p),'0 pegos 0 a pegar 3 não encontrados');
+ assert.equal(await guestRaw(p),raw);assert.equal((await p.text('#mercValor')).replace(/\s+/g,' '),'R$ 0,00 no carrinho · 3 não achados');
+ await p.driver.navigate().refresh();await p.element('#resumoCorredor');
+ assert.equal(await corridorSummary(p),'0 pegos 0 a pegar 3 não encontrados');
+ assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await localSession(p),'visitante');
+});
+scenario('resumo acompanha marcar desfazer e navegar sem misturar corredores',async p=>{
+ const fixture=await pendingRouteFixture(p);
+ for(const id of ['banana','batata'])await centeredClick(p,'#itensCorredor [data-pega="'+id+'"]');
+ assert.equal(await corridorSummary(p),'3 pegos 0 a pegar 0 não encontrados');
+ await centeredClick(p,'#tiraCorr [data-corr="6"]');
+ assert.equal(await corridorSummary(p),'0 pegos 1 a pegar 0 não encontrados');
+ await centeredClick(p,'#corrAnt');assert.equal(await corridorSummary(p),'3 pegos 0 a pegar 0 não encontrados');
+ await centeredClick(p,'#itensCorredor [data-pega="tomate"]');
+ assert.equal(await corridorSummary(p),'2 pegos 1 a pegar 0 não encontrados');
+ const expected=fixture.cesta.map(i=>i.g==='cafe'?i:i.g==='tomate'?{...i,pego:false}:{...i,pego:true,faltou:false});
+ await p.driver.wait(async()=>{const items=(await savedGuestBasket(p)).cesta;return items.filter(i=>i.pego).length===2&&!items.find(i=>i.g==='tomate').pego;},5000);
+ const saved=await savedGuestBasket(p);assert.deepEqual(saved.cesta,expected);assert.equal(saved.corredorAtual,1);
+ assert.equal(saved.orcamento,fixture.orcamento);assert.equal(saved.codigo,fixture.codigo);
+ await p.driver.navigate().refresh();await p.element('#resumoCorredor');
+ assert.equal(await corridorSummary(p),'2 pegos 1 a pegar 0 não encontrados');assert.deepEqual(await savedGuestBasket(p),saved);
+});
