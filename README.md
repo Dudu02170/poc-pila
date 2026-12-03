@@ -71,3 +71,5 @@ HTML · CSS · JavaScript · localStorage · GitHub Pages
 No mercado, **Somente pendentes neste corredor** ajuda a consultar o que falta pegar. Itens pegos ou não encontrados ficam ocultos só no corredor atual; **Ver a lista inteira** permite revisar e desfazer marcações. O filtro mantém totais e dados da compra, acompanha a navegação desta aba e volta desligado ao recarregar.
 
 O resumo do corredor distingue produtos pegos, ainda a pegar e não encontrados. As contagens são por produto da lista (não por unidade), incluem os itens ocultos pelo filtro de pendências e acompanham marcações, navegação e recarga. Um corredor sem pendências pode conter produtos não encontrados; isso não significa compra completa.
+
+Listas antigas com marcações sobrepostas de pego/não encontrado seguem a prioridade visual de **pego** também no progresso e no pagamento. Consultar mantém os dados; uma ação explícita resolve as duas marcações somente no produto clicado. O progresso conta cada produto uma vez.

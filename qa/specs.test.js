@@ -746,3 +746,50 @@ scenario('resumo acompanha marcar desfazer e navegar sem misturar corredores',as
  await p.driver.navigate().refresh();await p.element('#resumoCorredor');
  assert.equal(await corridorSummary(p),'2 pegos 1 a pegar 0 não encontrados');assert.deepEqual(await savedGuestBasket(p),saved);
 });
+
+async function overlappingFlagsFixture(p, mixed=false){
+ const initial=await pendingRouteFixture(p);
+ const fixture={...initial,codigo:'PLA-QA-2026',cesta:initial.cesta.map(i=>({...i,pego:mixed?['tomate','batata'].includes(i.g):true,faltou:mixed?i.g!=='cafe':true}))};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.driver.navigate().refresh();await p.element('#resumoCorredor');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),fixture);return fixture;
+}
+const marketProgress=p=>p.driver.executeScript('return document.getElementById("mercBarra").style.width');
+scenario('marcacoes legadas sobrepostas nao duplicam progresso nem itens nao encontrados',async p=>{
+ const fixture=await overlappingFlagsFixture(p),raw=await guestRaw(p);
+ assert.equal(await corridorSummary(p),'3 pegos 0 a pegar 0 não encontrados');
+ assert.equal(await p.text('#mercPegos'),'4 de 4 itens');assert.equal(await marketProgress(p),'100%');
+ assert.equal((await p.text('#mercValor')).includes('não achad'),false);
+ await centeredClick(p,'#bSeguir');await p.element('#bilhete .cod');
+ const summary=await p.text('#resumoPedido');
+ assert.ok(summary.includes('Produtos levados'));assert.ok(summary.includes('4 de 4'));
+ assert.equal(summary.includes('Não encontrados na loja'),false);
+ assert.equal(await p.text('#bilhete .val'),await p.text('#bTotal'));
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),fixture);
+ await p.driver.navigate().refresh();await p.element('#bilhete .cod');
+ assert.equal((await p.text('#resumoPedido')).includes('Não encontrados na loja'),false);assert.deepEqual(await savedGuestBasket(p),fixture);
+});
+scenario('resumos de lista mista incluem somente faltantes efetivos preservando dados legados',async p=>{
+ const fixture=await overlappingFlagsFixture(p,true),raw=await guestRaw(p);
+ assert.equal(await corridorSummary(p),'2 pegos 0 a pegar 1 não encontrado');
+ assert.equal(await p.text('#mercPegos'),'2 de 4 itens');assert.equal(await marketProgress(p),'75%');
+ assert.ok((await p.text('#mercValor')).endsWith(' · 1 não achado'));
+ await centeredClick(p,'#bSeguir');await p.element('#bilhete .cod');
+ const missing=await p.driver.executeScript('return [...document.querySelectorAll("#resumoPedido li")].find(e=>e.querySelector("span")?.textContent==="Não encontrados na loja")?.querySelector("b")?.textContent');
+ assert.equal(missing,'Banana');assert.equal(await p.text('#bilhete .val'),await p.text('#bTotal'));
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),fixture);
+});
+scenario('acoes explicitas resolvem flags sobrepostas conforme estado exibido e persistem',async p=>{
+ const fixture=await overlappingFlagsFixture(p);
+ await centeredClick(p,'#itensCorredor [data-pega="banana"]');
+ assert.equal(await corridorSummary(p),'2 pegos 1 a pegar 0 não encontrados');
+ await centeredClick(p,'#itensCorredor [data-faltou="tomate"]');
+ assert.equal(await corridorSummary(p),'1 pego 1 a pegar 1 não encontrado');
+ assert.equal(await (await p.element('#itensCorredor [data-pega="banana"]')).getAttribute('data-estado'),'aberto');
+ assert.equal(await (await p.element('#itensCorredor [data-pega="tomate"]')).getAttribute('data-estado'),'faltou');
+ const expected={...fixture,cesta:fixture.cesta.map(i=>i.g==='banana'?{...i,pego:false,faltou:false}:i.g==='tomate'?{...i,pego:false,faltou:true}:i)};
+ await p.driver.wait(async()=>JSON.stringify((await savedGuestBasket(p)).cesta)===JSON.stringify(expected.cesta),5000);
+ assert.deepEqual(await savedGuestBasket(p),expected);assert.equal(await marketProgress(p),'75%');
+ await p.driver.navigate().refresh();await p.element('#resumoCorredor');
+ assert.equal(await corridorSummary(p),'1 pego 1 a pegar 1 não encontrado');assert.deepEqual(await savedGuestBasket(p),expected);
+});

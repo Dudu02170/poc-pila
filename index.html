@@ -2434,11 +2434,11 @@ $("#v-rota").addEventListener("click", e => {
   const pega = e.target.closest("[data-pega]"), faltou = e.target.closest("[data-faltou]");
   if (pega){
     const i = noCarrinho(pega.dataset.pega); if (!i) return;
-    if (i.pego){ i.pego = false; } else { i.pego = true; i.faltou = false; }
+    i.pego = estadoItem(i) !== "pego"; i.faltou = false;
     salvar(); desenharRota();
   } else if (faltou){
     const i = noCarrinho(faltou.dataset.faltou); if (!i) return;
-    if (i.faltou){ i.faltou = false; } else { i.faltou = true; i.pego = false; }
+    i.faltou = estadoItem(i) !== "faltou"; i.pego = false;
     salvar(); desenharRota();
   }
 });
@@ -2468,7 +2468,7 @@ $("#v-rota").addEventListener("click", e => {
 });
 function atualizarMerc(){
   const pegos = noCarrinhoReal().length, tot = S.cesta.length;
-  const faltou = S.cesta.filter(i => i.faltou).length;
+  const faltou = S.cesta.filter(i => estadoItem(i) === "faltou").length;
   $("#mercPegos").textContent = `${pegos} de ${tot} itens`;
   $("#mercValor").textContent = `${real(totalReal())} no carrinho` +
     (faltou ? ` · ${faltou} não ${faltou > 1 ? "achados" : "achado"}` : "");
@@ -2523,7 +2523,7 @@ function desenharPagamento(){
     <div class="mini">${levados.length} produtos · ${un} unidades</div>
     <div class="exp">Válido até ${validade}<br>O código não carrega preço nem dado pessoal.</div>`;
 
-  const planejado = total(), naoAchou = S.cesta.filter(i => i.faltou);
+  const planejado = total(), naoAchou = S.cesta.filter(i => estadoItem(i) === "faltou");
   $("#resumoPedido").innerHTML = `
     <li><span>Produtos levados</span><b>${levados.length} de ${S.cesta.length}</b></li>
     <li><span>Unidades</span><b>${un}</b></li>

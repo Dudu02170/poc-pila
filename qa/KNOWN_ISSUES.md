@@ -168,3 +168,12 @@ Limites: resumo por produto, sem somar quantidades de unidades diferentes. Sem b
 
 ### Expectativa de preservação do cenário novo
 Primeiro Actions de QA-PILA-007: 80/81 aprovados (79 anteriores e o outro novo passaram), execução 46948442235. A expectativa do novo teste acrescentava pego=false à batata já marcada como faltante, apesar de nenhuma ação editar esse item. Corrigida somente a construção do esperado: aplica mudanças à banana/tomate clicados e conserva integralmente batata/café. Mantém deepEqual da cesta completa e todas as demais asserções. Aplicação/fixture/suporte não alterados; não normaliza dados antigos para satisfazer teste. Nova execução integral pendente no PR #2.
+
+## QA-PILA-008 — Marcações sobrepostas duplicam progresso e não encontrados
+Reconfirmado em 08ff434: leitura aceita pego=true/faltou=true e estadoItem dá prioridade a pego. A rota mostra o produto pego, mas atualizarMerc soma também faltou, podendo atingir 200%; pagamento inclui o mesmo produto entre não encontrados. Os botões também consultavam flags cruas, contrariando o estado/ação exibidos.
+
+Entrega: resumos de não encontrados usam estadoItem como a rota; cada produto participa de um único estado. Ações explícitas de pegar/desmarcar e marcar não encontrado definem ambas as flags conforme o estado exibido. Listas antigas continuam legíveis; consultar/ir ao pagamento não normaliza nem grava flags automaticamente. Só o produto clicado é alterado.
+
+Aceitação: quatro produtos com flags sobrepostas exibem 100%, todos pegos e nenhum não encontrado no pagamento; mistura de dois pegos, um faltante e um aberto mostra 75% e somente Banana como não encontrada. Desmarcar pego abre o item; marcar não encontrado em item exibido pego realmente o torna faltante. Cesta completa, código e metadados preservados; recarga confirma ações.
+
+Três Selenium novos, 84 no total, com os 81 anteriores intactos. Fixtures fictícias no Storage real do Chrome/loopback representam listas legadas aceitas; navegação e cliques reais, sem chamar funções internas/substituir renderizador. Sintaxe e verificação isolada da regra real aprovadas; resultado integral deve ser conferido no Actions/PR #2. Sem backend Java existente, integração de pagamento/PDV, serviços/dependências novos ou dados reais. Concorrência de escritores e outros navegadores seguem pendentes. Mesma branch fix/persistencia-ao-sair e dependência do PR #1 aberto; sem merge/force-push.
