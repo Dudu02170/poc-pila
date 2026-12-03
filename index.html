@@ -2434,11 +2434,13 @@ $("#v-rota").addEventListener("click", e => {
   const pega = e.target.closest("[data-pega]"), faltou = e.target.closest("[data-faltou]");
   if (pega){
     const i = noCarrinho(pega.dataset.pega); if (!i) return;
-    i.pego = estadoItem(i) !== "pego"; i.faltou = false;
+    if (i.pego){ i.pego = false; if (i.faltou) i.faltou = false; }
+    else { i.pego = true; i.faltou = false; }
     salvar(); desenharRota();
   } else if (faltou){
     const i = noCarrinho(faltou.dataset.faltou); if (!i) return;
-    i.faltou = estadoItem(i) !== "faltou"; i.pego = false;
+    if (estadoItem(i) === "faltou"){ i.faltou = false; }
+    else { i.faltou = true; i.pego = false; }
     salvar(); desenharRota();
   }
 });

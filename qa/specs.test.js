@@ -788,7 +788,7 @@ scenario('acoes explicitas resolvem flags sobrepostas conforme estado exibido e 
  assert.equal(await (await p.element('#itensCorredor [data-pega="banana"]')).getAttribute('data-estado'),'aberto');
  assert.equal(await (await p.element('#itensCorredor [data-pega="tomate"]')).getAttribute('data-estado'),'faltou');
  const expected={...fixture,cesta:fixture.cesta.map(i=>i.g==='banana'?{...i,pego:false,faltou:false}:i.g==='tomate'?{...i,pego:false,faltou:true}:i)};
- await p.driver.wait(async()=>JSON.stringify((await savedGuestBasket(p)).cesta)===JSON.stringify(expected.cesta),5000);
+ await p.driver.wait(async()=>{const items=(await savedGuestBasket(p)).cesta,b=items.find(i=>i.g==='banana'),t=items.find(i=>i.g==='tomate');return b.pego===false&&b.faltou===false&&t.pego===false&&t.faltou===true;},5000);
  assert.deepEqual(await savedGuestBasket(p),expected);assert.equal(await marketProgress(p),'75%');
  await p.driver.navigate().refresh();await p.element('#resumoCorredor');
  assert.equal(await corridorSummary(p),'1 pego 1 a pegar 1 não encontrado');assert.deepEqual(await savedGuestBasket(p),expected);
