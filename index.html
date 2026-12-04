@@ -2324,6 +2324,7 @@ function desenharRota(){
 
   if (!rota.includes(S.corredorAtual)) S.corredorAtual = rota.find(n => !corredorPronto(n)) ?? rota[0];
   const n = S.corredorAtual, pos = rota.indexOf(n);
+  const proximoPendente = [...rota.slice(pos + 1), ...rota.slice(0, pos)].find(c => !corredorPronto(c));
   const itens = (agrupaPorCorredor(S.cesta)[n] || []);
   const abertos = itens.filter(i => estadoItem(i) === "aberto").length;
   const pegos = itens.filter(i => estadoItem(i) === "pego").length;
@@ -2341,7 +2342,7 @@ function desenharRota(){
     <section class="corredor-atual">
       <header>
         <div class="numero">${n}</div>
-        <div><h2>${CORR[n].nome}</h2><div class="d">${CORR[n].desc}</div></div>
+        <div><h2 id="rotaTituloCorredor" tabindex="-1">${CORR[n].nome}</h2><div class="d">${CORR[n].desc}</div></div>
         <div class="cnt">${pos + 1}º de ${rota.length}<br><span id="resumoCorredor" role="status">
           ${pegos} ${pegos === 1 ? "pego" : "pegos"}<br>${abertos} a pegar<br>
           ${naoEncontrados} ${naoEncontrados === 1 ? "não encontrado" : "não encontrados"}</span></div>
@@ -2353,6 +2354,8 @@ function desenharRota(){
       <button class="btn ${abertos ? "btn-n" : "btn-v"} btn-g" id="corrProx">
         ${pos === rota.length - 1 ? "Ir para o caixa →" : "Próximo corredor →"}</button>
     </div>
+    <button class="btn btn-n btn-g" id="corrPendente" aria-describedby="rotaPendenciaTexto" ${proximoPendente === undefined ? "disabled" : ""}>Ir ao próximo corredor com pendências →</button>
+    <p class="sub" id="rotaPendenciaTexto" role="status">${proximoPendente !== undefined ? `Próximo com itens a pegar: corredor ${proximoPendente}.` : abertos ? "Os itens a pegar estão neste corredor." : "Nenhum item a pegar. Confira também os não encontrados antes de ir ao caixa."}</p>
     <details class="dobra" id="dobraBusca"${S.abreBusca ? " open" : ""}>
       <summary>Esqueci um item — buscar no mercado inteiro</summary>
       <div class="corpo">
@@ -2379,6 +2382,11 @@ function desenharRota(){
   $("#corrProx").addEventListener("click", () => {
     if (pos === rota.length - 1) return ir("#/mercado/pagar");
     S.corredorAtual = rota[pos + 1]; salvar(); desenharRota();
+  });
+  $("#corrPendente").addEventListener("click", () => {
+    if (proximoPendente === undefined) return;
+    S.corredorAtual = proximoPendente; salvar(); desenharRota();
+    $("#rotaTituloCorredor").focus();
   });
   $("#tiraCorr").addEventListener("click", e => {
     const b = e.target.closest("[data-corr]"); if (!b) return;

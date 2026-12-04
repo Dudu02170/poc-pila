@@ -73,3 +73,5 @@ No mercado, **Somente pendentes neste corredor** ajuda a consultar o que falta p
 O resumo do corredor distingue produtos pegos, ainda a pegar e não encontrados. As contagens são por produto da lista (não por unidade), incluem os itens ocultos pelo filtro de pendências e acompanham marcações, navegação e recarga. Um corredor sem pendências pode conter produtos não encontrados; isso não significa compra completa.
 
 Listas antigas com marcações sobrepostas de pego/não encontrado seguem a prioridade visual de **pego** também no progresso e no pagamento. Consultar mantém os dados; uma ação explícita resolve as duas marcações somente no produto clicado. O progresso conta cada produto uma vez.
+
+Na rota do mercado, **Ir ao próximo corredor com pendências** pula corredores já resolvidos e volta ao início se ainda houver itens a pegar. Mantém os produtos e o filtro visual, com foco no título do corredor após navegar. Se só o corredor atual tem pendências ou não há mais itens a pegar, informa a situação sem avançar ao caixa; os não encontrados continuam disponíveis para revisão na lista inteira.

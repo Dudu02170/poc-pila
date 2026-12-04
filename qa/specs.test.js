@@ -793,3 +793,47 @@ scenario('acoes explicitas resolvem flags sobrepostas conforme estado exibido e 
  await p.driver.navigate().refresh();await p.element('#resumoCorredor');
  assert.equal(await corridorSummary(p),'1 pego 1 a pegar 1 não encontrado');assert.deepEqual(await savedGuestBasket(p),expected);
 });
+
+async function shortcutFixture(p){
+ const initial=await pendingRouteFixture(p);
+ const item=(g,flags)=>({g,qtd:1,qtdPlena:1,protegido:false,trocado:null,eco:false,...flags});
+ const fixture={...initial,cesta:[...initial.cesta,item('frango',{pego:true}),item('leite',{faltou:true}),item('arroz',{pego:true,faltou:true})]};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.driver.navigate().refresh();await p.element('#corrPendente');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),fixture);return fixture;
+}
+scenario('atalho de pendencias pula corredores resolvidos e retorna ao inicio preservando lista e foco',async p=>{
+ const fixture=await shortcutFixture(p);await centeredClick(p,'#rotaSoPendentes');
+ const value=await p.text('#mercValor'),progress=await marketProgress(p);
+ await p.waitText('#rotaPendenciaTexto','corredor 6');
+ const button=await p.element('#corrPendente');assert.equal(await button.isEnabled(),true);
+ await p.driver.executeScript('arguments[0].scrollIntoView({block:"center",inline:"nearest"})',button);await button.sendKeys(Key.ENTER);
+ await p.waitText('#rotaTituloCorredor','Mercearia doce');assert.deepEqual(await visibleRouteIds(p),['cafe']);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'rotaTituloCorredor');
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).corredorAtual===6,5000);
+ assert.deepEqual(await savedGuestBasket(p),{...fixture,corredorAtual:6});
+ assert.equal(await p.text('#mercValor'),value);assert.equal(await marketProgress(p),progress);
+ await p.waitText('#rotaPendenciaTexto','corredor 1');await centeredClick(p,'#corrPendente');
+ await p.waitText('#rotaTituloCorredor','Hortifruti');assert.deepEqual(await visibleRouteIds(p),['banana']);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'rotaTituloCorredor');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).corredorAtual===1,5000);assert.deepEqual(await savedGuestBasket(p),fixture);
+ assert.equal(await p.text('#mercValor'),value);assert.equal(await marketProgress(p),progress);
+});
+scenario('atalho informa pendencia local ou nenhuma e reativa ao desfazer item da lista inteira',async p=>{
+ const fixture=await shortcutFixture(p);await centeredClick(p,'#corrPendente');
+ await p.waitText('#rotaTituloCorredor','Mercearia doce');await centeredClick(p,'#itensCorredor [data-pega="cafe"]');
+ await centeredClick(p,'#corrPendente');await p.waitText('#rotaTituloCorredor','Hortifruti');
+ assert.equal(await (await p.element('#corrPendente')).isEnabled(),false);await p.waitText('#rotaPendenciaTexto','Os itens a pegar estão neste corredor.');
+ await centeredClick(p,'#itensCorredor [data-faltou="banana"]');
+ assert.equal(await (await p.element('#corrPendente')).isEnabled(),false);await p.waitText('#rotaPendenciaTexto','Nenhum item a pegar. Confira também os não encontrados');
+ assert.match(await p.driver.getCurrentUrl(),/#\/mercado\/rota$/,'nao encaminha ao caixa automaticamente');
+ await centeredClick(p,'#dobraLista summary');await centeredClick(p,'#listaToda [data-faltou="leite"]');
+ assert.equal(await (await p.element('#corrPendente')).isEnabled(),true);await p.waitText('#rotaPendenciaTexto','corredor 4');
+ await centeredClick(p,'#corrPendente');await p.waitText('#rotaTituloCorredor','Frios e laticínios');
+ assert.deepEqual(await visibleRouteIds(p),['leite']);assert.equal(await p.driver.executeScript('return document.activeElement.id'),'rotaTituloCorredor');
+ const expected={...fixture,corredorAtual:4,abreLista:true,cesta:fixture.cesta.map(i=>i.g==='cafe'?{...i,pego:true,faltou:false}:i.g==='banana'?{...i,pego:false,faltou:true}:i.g==='leite'?{...i,faltou:false}:i)};
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).corredorAtual===4,5000);
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await (await p.element('#corrPendente')).isEnabled(),false);await p.waitText('#rotaPendenciaTexto','Os itens a pegar estão neste corredor.');
+});
