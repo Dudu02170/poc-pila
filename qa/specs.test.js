@@ -837,3 +837,65 @@ scenario('atalho informa pendencia local ou nenhuma e reativa ao desfazer item d
  assert.deepEqual(await savedGuestBasket(p),expected);
  assert.equal(await (await p.element('#corrPendente')).isEnabled(),false);await p.waitText('#rotaPendenciaTexto','Os itens a pegar estão neste corredor.');
 });
+
+async function quantityFixture(p){
+ await guest(p);await basket(p);const initial=await savedGuestBasket(p);
+ const fixture={...initial,aba:'carrinho',filtro:'vendido',metadataQA:'Lista editável QA',cesta:[
+  {g:'banana',qtd:1,qtdPlena:2,protegido:true,trocado:null,eco:true,pego:true,faltou:false,daReceita:true,metadataQA:'Preservar item QA'},
+  {g:'cafe',qtd:2,qtdPlena:2,protegido:false,trocado:null,eco:false}
+ ]};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.driver.navigate().refresh();await p.element('#catalogo [data-qtd="banana"]');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),fixture);return fixture;
+}
+const quantityEdited=(before,g,qtd)=>({...before,cesta:before.cesta.map(i=>i.g===g?{...i,qtd,qtdPlena:qtd}:i)});
+async function editQuantity(p,g,value){
+ await centeredClick(p,'#catalogo [data-qtd="'+g+'"]');await p.alert(/Quantidade de/,value);
+}
+scenario('editar quantidade direta aceita virgula e ponto preservando atributos totais e recarga',async p=>{
+ const fixture=await quantityFixture(p);
+ await p.waitText('#bTotal','R$ 55,29');
+ const button=await p.element('#catalogo [data-qtd="banana"]');
+ assert.match(await button.getAttribute('aria-label'),/Editar quantidade de Banana.*kg/);
+ await p.driver.executeScript('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',button);
+ await button.sendKeys(Key.ENTER);await p.alert(/Quantidade de Banana/,'2,25');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta[0].qtd===2.25,5000);
+ const first=quantityEdited(fixture,'banana',2.25);assert.deepEqual(await savedGuestBasket(p),first);
+ await p.waitText('#bTotal','R$ 62,15');assert.equal(await p.driver.executeScript('return document.activeElement.dataset.qtd'),'banana');
+ assert.equal(await p.text('#catalogo [data-qtd="banana"]'),'2.25');
+ assert.match(await p.text('#catalogo'),/Feira do Dia/);
+ await editQuantity(p,'banana','3.2');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta[0].qtd===3.2,5000);
+ const second=quantityEdited(first,'banana',3.2);assert.deepEqual(await savedGuestBasket(p),second);
+ await p.waitText('#bTotal','R$ 67,37');assert.equal(await localSession(p),'visitante');
+ await p.driver.navigate().refresh();await p.element('#catalogo [data-qtd="banana"]');
+ assert.equal(await p.text('#catalogo [data-qtd="banana"]'),'3.2');await p.waitText('#bTotal','R$ 67,37');
+ assert.deepEqual(await savedGuestBasket(p),second);
+});
+scenario('cancelar manter ou informar quantidade invalida nao modifica lista nem grava',async p=>{
+ const fixture=await quantityFixture(p),raw=await guestRaw(p),displayed=await visibleBasket(p);
+ await p.driver.executeScript('window.__qaQuantityWrites=[];window.__qaQuantitySet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==="pila.estado.visitante")window.__qaQuantityWrites.push(value);return window.__qaQuantitySet.call(this,key,value);};');
+ await centeredClick(p,'#catalogo [data-qtd="banana"]');const cancel=await p.driver.wait(until.alertIsPresent(),10000);assert.match(await cancel.getText(),/Quantidade de Banana/);await cancel.dismiss();
+ await editQuantity(p,'banana',undefined);
+ for(const invalid of ['','   ','0','-1','2abc','1,2,3','Infinity','1e309','0x10']){
+  await editQuantity(p,'banana',invalid);await p.alert(/quantidade válida maior que zero/);
+  assert.deepEqual(await visibleBasket(p),displayed);assert.equal(await guestRaw(p),raw);
+ }
+ await afterDebounce(p);assert.deepEqual(await p.driver.executeScript('return window.__qaQuantityWrites'),[]);
+ assert.deepEqual(await savedGuestBasket(p),fixture);assert.equal(fixture.cesta[0].qtdPlena,2,'valor igual não normaliza o valor pleno antigo');
+});
+scenario('quantidade editada da conta permanece em memoria quando gravacao falha e retry preserva visitante',async p=>{
+ await quantityFixture(p);const visitor=await savedGuestBasket(p);await p.click('#sair');await p.element('#formEntrar');
+ await register(p);const accounts=await localAccounts(p),id=accounts[0].id;await basket(p);
+ await p.driver.wait(async()=>!!(await storedState(p,id))?.cesta?.length,5000);
+ const before=await storedState(p,id),target=before.cesta.find(i=>i.g==='banana');assert.ok(target);
+ await failStateWrites(p,id);await editQuantity(p,'banana','2.25');await p.waitText('#salvamentoAviso','Não foi possível salvar');
+ assert.deepEqual(await storedState(p,id),before);assert.deepEqual(await savedGuestBasket(p),visitor);
+ assert.equal((await visibleBasket(p)).find(i=>i.g==='banana').qtd,2.25);assert.deepEqual(await localAccounts(p),accounts);
+ await p.click('#sair');await p.waitText('#salvamentoAviso','Não foi possível salvar');assert.equal(await localSession(p),id);
+ await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
+ const expected=quantityEdited(before,'banana',2.25);assert.deepEqual(await storedState(p,id),expected);
+ assert.deepEqual(await savedGuestBasket(p),visitor);assert.deepEqual(await localAccounts(p),accounts);
+ await p.click('#sair');await p.element('#formEntrar');assert.equal(await localSession(p),null);
+ assert.deepEqual(await storedState(p,id),expected);assert.deepEqual(await savedGuestBasket(p),visitor);
+});

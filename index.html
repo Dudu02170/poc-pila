@@ -305,6 +305,7 @@ body.com-barra main{padding-bottom:150px}
 .passador button:hover{border-color:var(--vm);background:var(--vm-cl)}
 .passador .n{min-width:34px;text-align:center;font-family:"Barlow Condensed",sans-serif;
   font-weight:700;font-size:21px}
+.passador button.n{width:auto;min-width:var(--alvo);padding:0 8px}
 .passador .n.zero{color:#B6ADA8}
 .passador button.mais{background:var(--verde);border-color:var(--verde);color:#fff}
 .passador button.mais:hover{background:var(--verde-esc)}
@@ -878,6 +879,7 @@ body.com-barra main{padding-bottom:150px}
     </div>
     <input class="busca" id="busca" type="search" placeholder="Buscar produto — arroz, café, sabão…"
            aria-label="Buscar produto">
+    <p class="sub" id="editarQtdAjuda">Toque na quantidade de um produto da cesta para editar diretamente. Aceita frações com vírgula ou ponto.</p>
     <div class="abas" id="abas"></div>
     <div id="catalogo"></div>
   </div>
@@ -2077,18 +2079,31 @@ function linhaProduto(g){
       <span class="gond">${g.gond}</span></div>
     <div class="passador">
       <button data-menos="${g.id}" aria-label="Tirar um ${esc(g.nome)}">−</button>
-      <span class="n ${it ? "" : "zero"}" aria-label="${it ? it.qtd : 0} na cesta">${it ? it.qtd : 0}</span>
+      ${it ? `<button type="button" class="n" data-qtd="${g.id}" aria-label="Editar quantidade de ${esc(g.nome)}: ${it.qtd} ${esc(g.un)}" aria-describedby="editarQtdAjuda" title="Editar quantidade">${it.qtd}</button>` : `<span class="n zero" aria-label="0 na cesta">0</span>`}
       <button class="mais" data-mais="${g.id}" aria-label="Adicionar ${esc(g.nome)}">+</button>
     </div>
     ${selos.length ? `<div class="selos">${selos.join("")}</div>` : ""}
   </div>`;
 }
 $("#catalogo").addEventListener("click", e => {
-  const mais = e.target.closest("[data-mais]"), menos = e.target.closest("[data-menos]");
-  if (!mais && !menos) return;
-  const gid = (mais || menos).dataset[mais ? "mais" : "menos"];
+  const mais = e.target.closest("[data-mais]"), menos = e.target.closest("[data-menos]"),
+        editar = e.target.closest("[data-qtd]");
+  if (!mais && !menos && !editar) return;
+  const gid = (editar || mais || menos).dataset[editar ? "qtd" : mais ? "mais" : "menos"];
   const it = noCarrinho(gid);
-  if (mais){
+  if (editar){
+    if (!it) return;
+    const resposta = prompt(`Quantidade de ${GRUPO[gid].nome} (${GRUPO[gid].un}). Use um valor maior que zero:`, String(it.qtd));
+    if (resposta === null) return;
+    const texto = resposta.trim();
+    const quantidade = /^(?:\d+(?:[.,]\d*)?|[.,]\d+)(?:e[+-]?\d+)?$/i.test(texto)
+      ? Number(texto.replace(",", ".")) : NaN;
+    if (!Number.isFinite(quantidade) || quantidade <= 0){
+      alert("Informe uma quantidade válida maior que zero. Nenhum produto foi alterado."); return;
+    }
+    if (quantidade === it.qtd) return;
+    it.qtd = quantidade; it.qtdPlena = quantidade;
+  } else if (mais){
     if (it){ it.qtd++; it.qtdPlena = it.qtd; }
     else S.cesta.push({ g:gid, qtd:qtdPara(gid), qtdPlena:qtdPara(gid),
                         protegido:!!GRUPO[gid].essencial, trocado:null, eco:false });
@@ -2098,6 +2113,7 @@ $("#catalogo").addEventListener("click", e => {
   }
   desenharCatalogo(); desenharAbas(); atualizarBarra(); desenharGaveta(); textoCesta();
   desenharTrilha(2); salvar();
+  if (editar) $("#catalogo").querySelector('[data-qtd="' + gid + '"]')?.focus();
 });
 $("#busca").addEventListener("input", e => { S.busca = e.target.value; desenharCatalogo(); });
 
