@@ -296,8 +296,8 @@ for(const [name,state] of invalidStates)scenario('estado salvo invalido protegid
  await guest(p);await basket(p);const raw=JSON.stringify(state);await corruptGuest(p,raw);await temporaryBasket(p);assert.equal(await guestRaw(p),raw);
 });
 scenario('reler dados corrigidos exige confirmar substituicao temporaria e restaura sem gravar',async p=>{
- await guest(p);await basket(p);const initialQuantity=(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').qtd;await p.click('#catalogo [data-mais="banana"]');await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').qtd===initialQuantity+1,5000);
- const original=await savedGuestBasket(p),displayed=await visibleBasket(p),raw=await guestRaw(p);await corruptGuest(p,'{corrompido QA');await temporaryBasket(p);await p.click('#catalogo [data-mais="banana"]');await p.click('#catalogo [data-mais="banana"]');await afterDebounce(p);const temporary=await visibleBasket(p);
+ await guest(p);await basket(p);const initialQuantity=(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').qtd;await centeredClick(p,'#catalogo [data-mais="banana"]');await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').qtd===initialQuantity+1,5000);
+ const original=await savedGuestBasket(p),displayed=await visibleBasket(p),raw=await guestRaw(p);await corruptGuest(p,'{corrompido QA');await temporaryBasket(p);await centeredClick(p,'#catalogo [data-mais="banana"]');await centeredClick(p,'#catalogo [data-mais="banana"]');await afterDebounce(p);const temporary=await visibleBasket(p);
  await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',raw);
  await p.click('#lerNovamente');const a=await p.driver.wait(until.alertIsPresent(),10000);assert.match(await a.getText(),/alterações temporárias/);await a.dismiss();assert.deepEqual(await visibleBasket(p),temporary);assert.equal(await guestRaw(p),raw);
  await p.click('#lerNovamente');await p.alert(/alterações temporárias/);await savedNoticeHidden(p);await p.element('#catalogo');assert.deepEqual(await savedGuestBasket(p),original);assert.deepEqual(await visibleBasket(p),displayed);assert.equal(await guestRaw(p),raw);
@@ -334,7 +334,7 @@ async function downloadedInvalidCopy(p,raw){
 async function replaceTemporary(p){await p.click('#usarListaTemporaria');await p.alert(/dados anteriores serão descartados/);}
 scenario('copia conteudo invalido real e substitui somente com confirmacao preservando trabalho',async p=>{
  await guest(p);await basket(p);const original=await savedGuestBasket(p),target=original.cesta[0],raw='{lista inválida QA\n';await p.driver.executeScript('localStorage.setItem("qa.outro","Preservar QA")');
- await corruptGuest(p,raw);await temporaryBasket(p);await p.click('#catalogo [data-mais="'+target.g+'"]');await afterDebounce(p);const displayed=await visibleBasket(p),file=await downloadedInvalidCopy(p,raw);
+ await corruptGuest(p,raw);await temporaryBasket(p);await centeredClick(p,'#catalogo [data-mais="'+target.g+'"]');await afterDebounce(p);const displayed=await visibleBasket(p),file=await downloadedInvalidCopy(p,raw);
  await p.click('#usarListaTemporaria');const a=await p.driver.wait(until.alertIsPresent(),10000);assert.match(await a.getText(),/campos e itens atuais serão mantidos/);await a.dismiss();assert.equal(await guestRaw(p),raw);assert.deepEqual(await visibleBasket(p),displayed);
  await replaceTemporary(p);await savedNoticeHidden(p);const expected={...original,cesta:incrementedBasket(original,target.g)};assert.deepEqual(await savedGuestBasket(p),expected);assert.deepEqual(await visibleBasket(p),displayed);assert.equal(await p.driver.executeScript('return localStorage.getItem("qa.outro")'),'Preservar QA');assert.equal(await localSession(p),'visitante');assert.equal(await readFile(file,'utf8'),raw);
  await p.driver.navigate().refresh();await p.element('#catalogo');assert.deepEqual(await savedGuestBasket(p),expected);assert.deepEqual(await visibleBasket(p),displayed);
@@ -352,7 +352,7 @@ scenario('falha ao substituir lista invalida mantem trabalho e dados para tentar
  await restoreStateWrites(p);await replaceTemporary(p);await savedNoticeHidden(p);assert.deepEqual(await savedGuestBasket(p),original);assert.deepEqual(await visibleBasket(p),displayed);
 });
 scenario('recuperacao antiga recusa substituir dados corrigidos por outra aba',async p=>{
- await guest(p);await basket(p);await corruptGuest(p,'{antigo QA');await temporaryBasket(p);await p.click('#catalogo [data-mais="banana"]');await afterDebounce(p);const a=await p.driver.getWindowHandle(),displayed=await visibleBasket(p);
+ await guest(p);await basket(p);await corruptGuest(p,'{antigo QA');await temporaryBasket(p);await centeredClick(p,'#catalogo [data-mais="banana"]');await afterDebounce(p);const a=await p.driver.getWindowHandle(),displayed=await visibleBasket(p);
  await p.driver.switchTo().newWindow('tab');await p.open();await p.element('#orc');await temporaryBasket(p);await centeredClick(p,'#catalogo [data-mais="tomate"]');await afterDebounce(p);await replaceTemporary(p);await savedNoticeHidden(p);const current=await savedGuestBasket(p);
  await p.driver.switchTo().window(a);await replaceTemporary(p);await p.waitText('#recuperacaoTexto','Os dados salvos mudaram');assert.deepEqual(await savedGuestBasket(p),current);assert.deepEqual(await visibleBasket(p),displayed);
  await p.click('#lerNovamente');await p.alert(/alterações temporárias/);await savedNoticeHidden(p);assert.deepEqual(await savedGuestBasket(p),current);assert.equal((await visibleBasket(p)).find(i=>i.g==='tomate').qtd,current.cesta.find(i=>i.g==='tomate').qtd);
@@ -885,7 +885,7 @@ scenario('cancelar manter ou informar quantidade invalida nao modifica lista nem
  assert.deepEqual(await savedGuestBasket(p),fixture);assert.equal(fixture.cesta[0].qtdPlena,2,'valor igual não normaliza o valor pleno antigo');
 });
 scenario('quantidade editada da conta permanece em memoria quando gravacao falha e retry preserva visitante',async p=>{
- await quantityFixture(p);const visitor=await savedGuestBasket(p);await p.click('#sair');await p.element('#formEntrar');
+ await quantityFixture(p);const visitor=await savedGuestBasket(p);await p.click('#sair');await p.element('#abaEntrar');await p.click('#abaEntrar');await p.element('#formEntrar');
  await register(p);const accounts=await localAccounts(p),id=accounts[0].id;await basket(p);
  await p.driver.wait(async()=>!!(await storedState(p,id))?.cesta?.length,5000);
  const before=await storedState(p,id),target=before.cesta.find(i=>i.g==='banana');assert.ok(target);
@@ -896,6 +896,6 @@ scenario('quantidade editada da conta permanece em memoria quando gravacao falha
  await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
  const expected=quantityEdited(before,'banana',2.25);assert.deepEqual(await storedState(p,id),expected);
  assert.deepEqual(await savedGuestBasket(p),visitor);assert.deepEqual(await localAccounts(p),accounts);
- await p.click('#sair');await p.element('#formEntrar');assert.equal(await localSession(p),null);
+ await p.click('#sair');await p.element('#abaEntrar');await p.click('#abaEntrar');await p.element('#formEntrar');assert.equal(await localSession(p),null);
  assert.deepEqual(await storedState(p,id),expected);assert.deepEqual(await savedGuestBasket(p),visitor);
 });
