@@ -899,3 +899,49 @@ scenario('quantidade editada da conta permanece em memoria quando gravacao falha
  await p.click('#sair');await p.element('#abaEntrar');await p.click('#abaEntrar');await p.element('#formEntrar');assert.equal(await localSession(p),null);
  assert.deepEqual(await storedState(p,id),expected);assert.deepEqual(await savedGuestBasket(p),visitor);
 });
+
+async function monitorQuantityTotalWrites(p){
+ await p.driver.executeScript('window.__qaTotalWrites=[];window.__qaTotalSet=Storage.prototype.setItem;Storage.prototype.setItem=function(key,value){if(key==="pila.estado.visitante")window.__qaTotalWrites.push(value);return window.__qaTotalSet.call(this,key,value);};');
+}
+scenario('quantidade finita com subtotal fora do limite nao altera lista e permite corrigir',async p=>{
+ const fixture=await quantityFixture(p),raw=await guestRaw(p),displayed=await visibleBasket(p),total=await p.text('#bTotal');
+ await monitorQuantityTotalWrites(p);
+ assert.equal(Number.isFinite(1e308),true);
+ await editQuantity(p,'banana','1e308');await p.alert(/excede o limite de cálculo do total/);
+ await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),fixture);assert.equal(await guestRaw(p),raw);
+ assert.deepEqual(await visibleBasket(p),displayed);assert.equal(await p.text('#bTotal'),total);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await editQuantity(p,'banana','2,25');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta[0].qtd===2.25,5000);
+ assert.deepEqual(await savedGuestBasket(p),quantityEdited(fixture,'banana',2.25));
+ await p.waitText('#bTotal','R$ 62,15');assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await p.driver.navigate().refresh();await p.element('#catalogo [data-qtd="banana"]');
+ assert.deepEqual(await savedGuestBasket(p),quantityEdited(fixture,'banana',2.25));await p.waitText('#bTotal','R$ 62,15');
+});
+scenario('edicao valida soma completa em centavos antes de gravar e preserva grandes totais finitos',async p=>{
+ const initial=await quantityFixture(p);
+ const fixture={...initial,cesta:initial.cesta.map(i=>({...i,qtd:i.g==='banana'?1e305:3e304,qtdPlena:i.g==='banana'?1e305:3e304}))};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.driver.navigate().refresh();await p.element('#catalogo [data-qtd="banana"]');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),fixture);
+ const raw=await guestRaw(p),displayed=await visibleBasket(p),shown=await p.text('#bTotal');
+ assert.doesNotMatch(shown,/Infinity|NaN/);
+ // Referências independentes do catálogo fictício: Banana econômica 5,49 e café vendido 24,90.
+ assert.equal(Number.isFinite(2e305*5.49*100),true);assert.equal(Number.isFinite(3e304*24.90*100),true);
+ assert.equal(Number.isFinite((2e305*5.49+3e304*24.90)*100),false);
+ await monitorQuantityTotalWrites(p);
+ await editQuantity(p,'banana','2e305');await p.alert(/excede o limite de cálculo do total/);await afterDebounce(p);
+ assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),fixture);
+ assert.deepEqual(await visibleBasket(p),displayed);assert.equal(await p.text('#bTotal'),shown);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await editQuantity(p,'banana','1.5e305');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta[0].qtd===1.5e305,5000);
+ const expected=quantityEdited(fixture,'banana',1.5e305);assert.deepEqual(await savedGuestBasket(p),expected);
+ const value=await p.text('#bTotal');assert.doesNotMatch(value,/Infinity|NaN/);
+ const number=Number(value.replace('R$ ','').replace(',','.'));assert.ok(Number.isFinite(number));
+ assert.ok(Math.abs(number-1.5705e306)<=1.5705e306*1e-12,'total independente dentro da precisão Number');
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await p.driver.navigate().refresh();await p.element('#catalogo [data-qtd="banana"]');
+ assert.deepEqual(await savedGuestBasket(p),expected);assert.doesNotMatch(await p.text('#bTotal'),/Infinity|NaN/);
+});

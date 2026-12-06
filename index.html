@@ -2102,6 +2102,12 @@ $("#catalogo").addEventListener("click", e => {
       alert("Informe uma quantidade válida maior que zero. Nenhum produto foi alterado."); return;
     }
     if (quantidade === it.qtd) return;
+    // O formatador monetário arredonda total * 100. Não publicar um total não finito.
+    const totalCandidato = S.cesta.reduce((soma, item) =>
+      soma + (item === it ? produtoDe(item).p * quantidade : subtotal(item)), 0);
+    if (!Number.isFinite(totalCandidato * 100)){
+      alert("Essa quantidade excede o limite de cálculo do total da lista. Nenhum produto foi alterado."); return;
+    }
     it.qtd = quantidade; it.qtdPlena = quantidade;
   } else if (mais){
     if (it){ it.qtd++; it.qtdPlena = it.qtd; }
