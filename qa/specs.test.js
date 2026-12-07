@@ -951,7 +951,7 @@ scenario('planejamento limpa orcamento de visitante ao criar conta na mesma pagi
  await p.driver.wait(async()=>(await savedGuestBasket(p))?.orcamento===1300,5000);
  const visitor=await savedGuestBasket(p);assert.equal(await (await p.element('#orc')).getAttribute('value'),'R$ 1.300,00');
  await p.driver.executeScript('window.__qaBudgetDocument="mesmo documento"');
- await p.click('#sair');await p.element('#formEntrar');await p.click('#abaCriar');
+ await p.click('#sair');await p.element('#abaEntrar');await p.click('#abaEntrar');await p.element('#formEntrar');await p.click('#abaCriar');
  for(const [id,value]of Object.entries({cNome:'Pessoa Orcamento QA',cEmail:'budget@example.test',cSenha:'SenhaQA123!',cSenha2:'SenhaQA123!'}))await p.fill('#'+id,value);
  await p.click('#cAceite');await p.click('#btCriar');await p.element('#orc');
  assert.equal(await p.driver.executeScript('return window.__qaBudgetDocument'),'mesmo documento','troca de perfil não usa recarga para limpar o campo');
@@ -961,10 +961,10 @@ scenario('planejamento limpa orcamento de visitante ao criar conta na mesma pagi
  assert.equal(await storedState(p,id),null);assert.deepEqual(await savedGuestBasket(p),visitor);assert.equal(await localSession(p),id);
  await p.fill('#orc','25075');await p.driver.wait(async()=>(await storedState(p,id))?.orcamento===250.75,5000);
  const account=await storedState(p,id);assert.equal(await (await p.element('#orc')).getAttribute('value'),'R$ 250,75');
- await p.click('#sair');await p.element('#formEntrar');await p.click('#btVisitante');await p.element('#orc');
+ await p.click('#sair');await p.element('#abaEntrar');await p.click('#abaEntrar');await p.element('#formEntrar');await p.click('#btVisitante');await p.element('#orc');
  assert.equal(await (await p.element('#orc')).getAttribute('value'),'R$ 1.300,00');assert.deepEqual(await savedGuestBasket(p),visitor);
  assert.deepEqual(await storedState(p,id),account);assert.equal(await localSession(p),'visitante');
- await p.click('#sair');await p.element('#formEntrar');await p.click('#abaEntrar');
+ await p.click('#sair');await p.element('#abaEntrar');await p.click('#abaEntrar');await p.element('#formEntrar');
  await p.fill('#eEmail','budget@example.test');await p.fill('#eSenha','SenhaQA123!');await p.click('#btEntrar');await p.element('#orc');
  assert.equal(await (await p.element('#orc')).getAttribute('value'),'R$ 250,75');
  assert.deepEqual(await storedState(p,id),account);assert.deepEqual(await savedGuestBasket(p),visitor);assert.deepEqual(await localAccounts(p),accounts);
