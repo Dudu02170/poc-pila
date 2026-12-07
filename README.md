@@ -79,3 +79,5 @@ Na rota do mercado, **Ir ao próximo corredor com pendências** pula corredores 
 Na cesta em casa, toque diretamente no número de um produto para **Editar quantidade**. O diálogo sugere o valor atual e aceita inteiros ou frações com vírgula/ponto. Cancelar, manter o valor ou informar quantidade inválida não grava; zero não remove o produto. A alteração mantém seus atributos e os demais itens, recalcula os totais e usa o salvamento local existente. Se a gravação falhar, mantenha a aba aberta e use Tentar salvar lista.
 
 A edição direta de quantidade confere o total completo da cesta antes de aplicá-la. Se o valor exceder o limite numérico do cálculo monetário, informa o problema e mantém a lista e os dados salvos, permitindo corrigir a quantidade. Não ajusta o número automaticamente nem valida disponibilidade física.
+
+O campo de orçamento é preenchido a partir do perfil/lista atual a cada abertura do planejamento. Orçamento ausente fica vazio e zero aparece como R$ 0,00, sem reutilizar o valor mostrado para outro perfil ou antes de uma releitura. Isso não altera dados salvos nem as regras para montar a cesta.

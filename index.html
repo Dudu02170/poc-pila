@@ -1931,7 +1931,7 @@ document.addEventListener("click", e => {
 
 /* ══════════ CASA · PLANO ═════════════════════════════════ */
 function desenharPlano(){
-  if (S.orcamento) $("#orc").value = formataMoeda(String(Math.round(S.orcamento * 100)));
+  $("#orc").value = S.orcamento == null ? "" : formataMoeda(String(Math.round(S.orcamento * 100)));
   marcarPilulas();
   resumoPerfil();
   previaPlano();
