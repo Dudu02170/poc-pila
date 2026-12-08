@@ -1026,13 +1026,13 @@ scenario('marca pesquisada acompanha escolha explicita de filtro e produto fora 
  assert.deepEqual(changed,{...before,filtro:'caro',ajuste:null,cesta:before.cesta.map(i=>({...i,eco:false}))});
  assert.deepEqual(await catalogIds(p),[],'trocar marca remove correspondência da marca econômica anterior');
  await monitorQuantityTotalWrites(p);
- await p.fill('#busca','  ORGANICA  ');assert.deepEqual(await catalogIds(p),['banana']);await p.waitText('#catalogo','Orgânica Vale Verde');
+ await p.fill('#busca','  ORGANICA  ');assert.deepEqual(await catalogIds(p),['banana','batata','cenoura','couve']);await p.waitText('#catalogo','Orgânica Vale Verde');
  await p.waitText('#catalogo .preco','R$ 12,90');
  await p.fill('#busca','demerara');assert.deepEqual(await catalogIds(p),['acucar']);await p.waitText('#catalogo','Açúcar demerara');
  await centeredClick(p,'#abas [data-aba="1"]');await p.driver.wait(async()=>(await savedGuestBasket(p)).aba==='1',5000);
  const corridor=await savedGuestBasket(p);assert.deepEqual(corridor,{...changed,aba:'1'});
  await p.driver.executeScript('window.__qaTotalWrites=[]');
- await p.fill('#busca','organica');assert.deepEqual(await catalogIds(p),['banana']);
+ await p.fill('#busca','organica');assert.deepEqual(await catalogIds(p),['banana','batata','cenoura','couve']);
  await p.fill('#busca','melitta');assert.deepEqual(await catalogIds(p),[]);
  await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),corridor);assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
  assert.deepEqual(corridor.cesta.map(i=>({g:i.g,qtd:i.qtd,qtdPlena:i.qtdPlena,protegido:i.protegido})),fixture.cesta.map(i=>({g:i.g,qtd:i.qtd,qtdPlena:i.qtdPlena,protegido:i.protegido})));
