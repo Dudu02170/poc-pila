@@ -992,3 +992,48 @@ for(const kind of ['nulo','zero','ausente'])scenario('reler lista com orcamento 
  await p.driver.navigate().refresh();await p.element('#orc');
  assert.equal(await (await p.element('#orc')).getAttribute('value'),'R$ 1.300,00');assert.deepEqual(await savedGuestBasket(p),before);
 });
+
+scenario('busca encontra marca economica exibida na cesta e nao a marca padrao oculta',async p=>{
+ const fixture=await quantityFixture(p),raw=await guestRaw(p),displayed=await visibleBasket(p),total=await p.text('#bTotal');
+ await monitorQuantityTotalWrites(p);
+ for(const query of ['  FEIRA DO DIA  ','feira']){
+  await p.fill('#busca',query);assert.deepEqual(await catalogIds(p),['banana']);
+  await p.waitText('#catalogo','Feira do Dia');await p.waitText('#catalogo .preco','R$ 5,49');
+  assert.equal(await p.text('#catalogo [data-qtd="banana"]'),'1');
+ }
+ await p.fill('#busca','banana caturra');assert.deepEqual(await catalogIds(p),[]);await p.waitText('#catalogo','Nada encontrado');
+ await p.fill('#busca','BANANA');assert.deepEqual(await catalogIds(p),['banana']);await p.waitText('#catalogo','Feira do Dia');
+ await p.fill('#busca','melitta');assert.deepEqual(await catalogIds(p),['cafe']);await p.waitText('#catalogo','Melitta tradicional');
+ await p.fill('#busca','x');await (await p.element('#busca')).sendKeys(Key.BACK_SPACE);
+ assert.deepEqual(await visibleBasket(p),displayed);assert.equal(await p.text('#bTotal'),total);
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),fixture);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await p.driver.navigate().refresh();await p.element('#catalogo [data-qtd="banana"]');
+ await p.fill('#busca','feira');assert.deepEqual(await catalogIds(p),['banana']);
+ assert.deepEqual(await savedGuestBasket(p),fixture);
+});
+scenario('marca pesquisada acompanha escolha explicita de filtro e produto fora da cesta sem alterar dados ao consultar',async p=>{
+ const fixture=await quantityFixture(p);
+ await centeredClick(p,'#abas [data-aba="todos"]');await p.driver.wait(async()=>(await savedGuestBasket(p)).aba==='todos',5000);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);
+ await p.fill('#busca','  UNIAO  ');assert.deepEqual(await catalogIds(p),['acucar']);await p.waitText('#catalogo','União refinado');
+ assert.equal((await p.driver.findElements({css:'#catalogo [data-qtd="acucar"]'})).length,0);
+ assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),before);
+ await p.fill('#busca','feira');assert.deepEqual(await catalogIds(p),['banana']);
+ await centeredClick(p,'[data-guarda="filtro"] [data-v="caro"]');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).filtro==='caro',5000);
+ const changed=await savedGuestBasket(p);
+ assert.deepEqual(changed,{...before,filtro:'caro',ajuste:null,cesta:before.cesta.map(i=>({...i,eco:false}))});
+ assert.deepEqual(await catalogIds(p),[],'trocar marca remove correspondência da marca econômica anterior');
+ await monitorQuantityTotalWrites(p);
+ await p.fill('#busca','  ORGANICA  ');assert.deepEqual(await catalogIds(p),['banana']);await p.waitText('#catalogo','Orgânica Vale Verde');
+ await p.waitText('#catalogo .preco','R$ 12,90');
+ await p.fill('#busca','demerara');assert.deepEqual(await catalogIds(p),['acucar']);await p.waitText('#catalogo','Açúcar demerara');
+ await centeredClick(p,'#abas [data-aba="1"]');await p.driver.wait(async()=>(await savedGuestBasket(p)).aba==='1',5000);
+ const corridor=await savedGuestBasket(p);assert.deepEqual(corridor,{...changed,aba:'1'});
+ await p.driver.executeScript('window.__qaTotalWrites=[]');
+ await p.fill('#busca','organica');assert.deepEqual(await catalogIds(p),['banana']);
+ await p.fill('#busca','melitta');assert.deepEqual(await catalogIds(p),[]);
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),corridor);assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ assert.deepEqual(corridor.cesta.map(i=>({g:i.g,qtd:i.qtd,qtdPlena:i.qtdPlena,protegido:i.protegido})),fixture.cesta.map(i=>({g:i.g,qtd:i.qtd,qtdPlena:i.qtdPlena,protegido:i.protegido})));
+});

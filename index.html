@@ -2043,9 +2043,13 @@ function desenharCatalogo(){
   let grupos = D.grupos.filter(g => permitido(g.id));
   if (S.aba === "carrinho") grupos = grupos.filter(g => noCarrinho(g.id));
   else if (S.aba !== "todos") grupos = grupos.filter(g => g.corredor == S.aba);
-  if (busca) grupos = grupos.filter(g =>
-    normalizarBusca(g.nome).includes(busca) ||
-    normalizarBusca(escolher(g.id, S.filtro)?.m || "").includes(busca));
+  if (busca) grupos = grupos.filter(g => {
+    // A busca precisa usar a mesma marca que linhaProduto exibe para a cesta.
+    const item = noCarrinho(g.id);
+    const produto = item ? produtoDe(item) : escolher(g.id, S.filtro);
+    return normalizarBusca(g.nome).includes(busca) ||
+      normalizarBusca(produto?.m || "").includes(busca);
+  });
 
   if (!grupos.length){
     $("#catalogo").innerHTML = `<div class="vazio"><p>Nada encontrado para
