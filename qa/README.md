@@ -65,3 +65,6 @@ Tocar no número de um produto da cesta abre o diálogo nativo com a quantidade 
 
 ## Busca pela marca apresentada (QA-PILA-011)
 97 Selenium previstos: dois novos mantêm os 95 anteriores. Item econômico usa sua marca exibida, marca padrão oculta deixa de corresponder e nome continua pesquisável. Produto fora da cesta e troca explícita de filtro premium mantêm regras existentes; aba/corredor, preços/quantidades/flags/metadados e Storage completos conferidos, sem gravação de consulta. Reutiliza quantityFixture/suporte/dependências existentes. Cinco sondagens do render real e sintaxe aprovadas; conferir resultado/logs no Actions/PR #2. Catálogo fictício, sem autenticação/PDV/pagamentos reais. Critérios/limites em KNOWN_ISSUES.md.
+
+## Quantidade na rota do mercado
+Três Selenium novos, 100 previstos com os 97 anteriores preservados, exercitam Qtd. no corredor e na lista inteira: marcações/metadados, totais independentes, teclado/foco/recarga, cancelamentos/inválidos/limite numérico e falha/retry de persistência. Compartilha validação com a cesta em casa, sem mudar suporte/fixtures/dependências/protocolo. Catálogo e serviços são fictícios/isolados; critérios/limites em KNOWN_ISSUES.md e execução/logs no Actions/PR #2.

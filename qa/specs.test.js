@@ -1037,3 +1037,68 @@ scenario('marca pesquisada acompanha escolha explicita de filtro e produto fora 
  await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),corridor);assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
  assert.deepEqual(corridor.cesta.map(i=>({g:i.g,qtd:i.qtd,qtdPlena:i.qtdPlena,protegido:i.protegido})),fixture.cesta.map(i=>({g:i.g,qtd:i.qtd,qtdPlena:i.qtdPlena,protegido:i.protegido})));
 });
+
+async function marketQuantityFixture(p){
+ await quantityFixture(p);await p.click('#troca [data-modo="mercado"]');await p.element('#rotaCorpo');await afterDebounce(p);
+ return savedGuestBasket(p);
+}
+async function editMarketQuantity(p,scope,g,value){
+ await centeredClick(p,scope+' [data-qtd-merc="'+g+'"]');await p.alert(/Quantidade de/,value);
+}
+scenario('editar quantidade do item pego na rota aceita virgula pelo teclado e atualiza total sem desmarcar',async p=>{
+ const before=await marketQuantityFixture(p),progress=await p.text('#mercPegos');
+ const selector='#itensCorredor [data-qtd-merc="banana"]',button=await p.element(selector);
+ assert.match(await button.getAttribute('aria-label'),/Editar quantidade de Banana.*kg/);
+ await p.driver.executeScript('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',button);
+ await button.sendKeys(Key.ENTER);await p.alert(/Quantidade de Banana/,'2,25');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta[0].qtd===2.25,5000);
+ const expected=quantityEdited(before,'banana',2.25);assert.deepEqual(await savedGuestBasket(p),expected);
+ await p.waitText('#bTotal','R$ 12,35');await p.waitText('#mercValor','R$ 12,35');
+ assert.equal(await p.text('#mercPegos'),progress);
+ assert.equal(await (await p.element('#itensCorredor [data-pega="banana"]')).getAttribute('aria-pressed'),'true');
+ assert.equal(await p.driver.executeScript('return document.activeElement.dataset.qtdMerc'),'banana');
+ assert.equal(await p.driver.executeScript('return document.activeElement.closest("#itensCorredor")!==null'),true);
+ await p.waitText('#itensCorredor .qt','2.25 kg');assert.equal(await localSession(p),'visitante');
+ await p.driver.navigate().refresh();await p.element(selector);await p.waitText('#bTotal','R$ 12,35');
+ assert.deepEqual(await savedGuestBasket(p),expected);
+});
+scenario('quantidade na lista inteira preserva nao encontrado corredor aberto e foco apos redesenhar',async p=>{
+ await marketQuantityFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);
+ await centeredClick(p,'#listaToda [data-faltou="cafe"]');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='cafe').faltou===true,5000);
+ const before=await savedGuestBasket(p),progress=await p.text('#mercPegos'),value=await p.text('#bTotal');
+ await editMarketQuantity(p,'#listaToda','cafe','1.5');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='cafe').qtd===1.5,5000);
+ const expected=quantityEdited(before,'cafe',1.5);assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await p.text('#mercPegos'),progress);assert.equal(await p.text('#bTotal'),value);assert.equal(value,'R$ 5,49');
+ assert.equal(await p.driver.executeScript('return document.getElementById("dobraLista").open'),true);
+ assert.equal(await p.driver.executeScript('return document.activeElement.dataset.qtdMerc'),'cafe');
+ assert.equal(await p.driver.executeScript('return document.activeElement.closest("#listaToda")!==null'),true);
+ assert.equal(await (await p.element('#listaToda [data-faltou="cafe"]')).getAttribute('aria-label'),'Desmarcar: Café torrado');
+ assert.equal(expected.corredorAtual,before.corredorAtual);
+ await p.driver.navigate().refresh();await p.element('#listaToda [data-qtd-merc="cafe"]');
+ assert.deepEqual(await savedGuestBasket(p),expected);assert.equal(await p.text('#bTotal'),value);
+});
+scenario('edicao da rota recusa cancelamento igualdade invalidos e total nao finito e recupera falha de salvamento',async p=>{
+ const before=await marketQuantityFixture(p),raw=await guestRaw(p),value=await p.text('#bTotal'),progress=await p.text('#mercPegos');
+ await monitorQuantityTotalWrites(p);
+ await centeredClick(p,'#itensCorredor [data-qtd-merc="banana"]');const cancel=await p.driver.wait(until.alertIsPresent(),10000);await cancel.dismiss();
+ await editMarketQuantity(p,'#itensCorredor','banana',undefined);
+ for(const invalid of ['0','-1','abc','Infinity','1e309']){
+  await editMarketQuantity(p,'#itensCorredor','banana',invalid);await p.alert(/quantidade válida maior que zero/);
+ }
+ await editMarketQuantity(p,'#itensCorredor','banana','1e308');await p.alert(/excede o limite de cálculo do total/);
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.equal(await p.text('#bTotal'),value);assert.equal(await p.text('#mercPegos'),progress);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await failStateWrites(p);
+ await editMarketQuantity(p,'#itensCorredor','banana','2');await p.waitText('#salvamentoAviso','Não foi possível salvar');
+ await p.waitText('#bTotal','R$ 10,98');assert.deepEqual(await savedGuestBasket(p),before);
+ assert.equal(await p.text('#mercPegos'),progress);assert.equal(await localSession(p),'visitante');
+ await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
+ const expected=quantityEdited(before,'banana',2);assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await p.driver.navigate().refresh();await p.element('#itensCorredor [data-qtd-merc="banana"]');
+ assert.deepEqual(await savedGuestBasket(p),expected);await p.waitText('#bTotal','R$ 10,98');
+});

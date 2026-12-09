@@ -83,3 +83,5 @@ A edição direta de quantidade confere o total completo da cesta antes de aplic
 O campo de orçamento é preenchido a partir do perfil/lista atual a cada abertura do planejamento. Orçamento ausente fica vazio e zero aparece como R$ 0,00, sem reutilizar o valor mostrado para outro perfil ou antes de uma releitura. Isso não altera dados salvos nem as regras para montar a cesta.
 
 A busca por marca na cesta considera a marca realmente exibida, inclusive a versão econômica. Produtos fora da cesta continuam usando a opção de marca selecionada. Buscar não troca produtos, preços ou quantidades; escolher outro filtro de marcas mantém o comportamento já existente.
+
+Na rota do mercado, **Qtd.** permite editar a quantidade no corredor atual ou na lista inteira sem voltar à montagem em casa. Mantém as marcações de pego/não encontrado e atualiza os valores; item não encontrado continua fora do total levado. As mesmas validações e avisos de salvamento da cesta continuam valendo.
