@@ -1039,7 +1039,8 @@ scenario('marca pesquisada acompanha escolha explicita de filtro e produto fora 
 });
 
 async function marketQuantityFixture(p){
- await quantityFixture(p);await p.click('#troca [data-modo="mercado"]');await p.element('#rotaCorpo');await afterDebounce(p);
+ await quantityFixture(p);await p.click('#troca [data-modo="mercado"]');await p.element('#rotaCorpo');
+ await centeredClick(p,'#tiraCorr [data-corr="1"]');await afterDebounce(p);
  return savedGuestBasket(p);
 }
 async function editMarketQuantity(p,scope,g,value){
