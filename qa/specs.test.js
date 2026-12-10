@@ -1114,7 +1114,7 @@ scenario('limpar marcacoes do corredor pede confirmacao preserva outros itens e 
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
  await centeredClick(p,'#limparMarcacoesCorredor');await p.alert(/Limpar as marcações de pego e não encontrado/);
  const expected=corridorUnmarked(before,1);
- await p.driver.wait(async()=>JSON.stringify(await savedGuestBasket(p))===JSON.stringify(expected),5000);
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.filter(i=>['banana','tomate','batata'].includes(i.g)).every(i=>!i.pego&&!i.faltou),5000);
  assert.deepEqual(await savedGuestBasket(p),expected);assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
  assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
  assert.deepEqual(await visibleRouteIds(p),['banana','batata','tomate']);
@@ -1132,7 +1132,7 @@ scenario('limpar corredor resolve flags legadas apenas nele e mantem total de it
  await monitorQuantityTotalWrites(p);
  await (await p.element('#limparMarcacoesCorredor')).sendKeys(Key.ENTER);await p.alert(/Limpar as marcações/);
  const expected=corridorUnmarked(before,1);
- await p.driver.wait(async()=>JSON.stringify(await savedGuestBasket(p))===JSON.stringify(expected),5000);
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.filter(i=>['banana','tomate','batata'].includes(i.g)).every(i=>!i.pego&&!i.faltou),5000);
  assert.deepEqual(await savedGuestBasket(p),expected);assert.notEqual(await guestRaw(p),raw);
  assert.equal(await corridorSummary(p),'0 pegos 3 a pegar 0 não encontrados');
  assert.equal(await p.text('#mercPegos'),'1 de 4 itens');assert.equal(await p.text('#bTotal'),'R$ 24,90');
