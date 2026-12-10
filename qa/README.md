@@ -68,3 +68,6 @@ Tocar no número de um produto da cesta abre o diálogo nativo com a quantidade 
 
 ## Quantidade na rota do mercado
 Três Selenium novos, 100 previstos com os 97 anteriores preservados, exercitam Qtd. no corredor e na lista inteira: marcações/metadados, totais independentes, teclado/foco/recarga, cancelamentos/inválidos/limite numérico e falha/retry de persistência. Compartilha validação com a cesta em casa, sem mudar suporte/fixtures/dependências/protocolo. Catálogo e serviços são fictícios/isolados; critérios/limites em KNOWN_ISSUES.md e execução/logs no Actions/PR #2.
+
+## Revisar marcações do corredor
+Três Selenium novos (103 previstos, 100 anteriores intactos) cobrem limpeza confirmada apenas no corredor atual, cancelamento/guarda sem marcações, filtro/lista aberta/foco/recarga, flags legadas com itens externos preservados e falha/retry do Storage. Catálogo fictício, sem PDV/pagamento reais. Suporte, fixtures gerais, dependências e protocolo intactos; critérios/limites em KNOWN_ISSUES.md e resultado/logs no Actions/PR #2.

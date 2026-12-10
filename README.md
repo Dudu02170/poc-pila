@@ -85,3 +85,5 @@ O campo de orçamento é preenchido a partir do perfil/lista atual a cada abertu
 A busca por marca na cesta considera a marca realmente exibida, inclusive a versão econômica. Produtos fora da cesta continuam usando a opção de marca selecionada. Buscar não troca produtos, preços ou quantidades; escolher outro filtro de marcas mantém o comportamento já existente.
 
 Na rota do mercado, **Qtd.** permite editar a quantidade no corredor atual ou na lista inteira sem voltar à montagem em casa. Mantém as marcações de pego/não encontrado e atualiza os valores; item não encontrado continua fora do total levado. As mesmas validações e avisos de salvamento da cesta continuam valendo.
+
+Na rota, **Limpar marcações deste corredor** permite conferir novamente os itens após confirmação. Limpa pego/não encontrado somente no corredor atual, mantendo produtos, quantidades e os outros corredores. O filtro continua ativo e o total passa a refletir os itens ainda marcados como pegos. Se o salvamento falhar, mantenha a aba e use Tentar salvar lista.

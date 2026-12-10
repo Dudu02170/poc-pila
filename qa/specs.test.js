@@ -1103,3 +1103,53 @@ scenario('edicao da rota recusa cancelamento igualdade invalidos e total nao fin
  await p.driver.navigate().refresh();await p.element('#itensCorredor [data-qtd-merc="banana"]');
  assert.deepEqual(await savedGuestBasket(p),expected);await p.waitText('#bTotal','R$ 10,98');
 });
+
+const corridorUnmarked=(before,n)=>({...before,cesta:before.cesta.map(i=>
+ (n===1?['banana','tomate','batata'].includes(i.g):i.g==='cafe')&&(i.pego||i.faltou)?{...i,pego:false,faltou:false}:i)});
+scenario('limpar marcacoes do corredor pede confirmacao preserva outros itens e acompanha filtro e recarga',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#rotaSoPendentes');await centeredClick(p,'#dobraLista summary');
+ await afterDebounce(p);const before=await savedGuestBasket(p),raw=await guestRaw(p);await monitorQuantityTotalWrites(p);
+ await centeredClick(p,'#limparMarcacoesCorredor');const cancel=await p.driver.wait(until.alertIsPresent(),10000);await cancel.dismiss();
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await centeredClick(p,'#limparMarcacoesCorredor');await p.alert(/Limpar as marcações de pego e não encontrado/);
+ const expected=corridorUnmarked(before,1);
+ await p.driver.wait(async()=>JSON.stringify(await savedGuestBasket(p))===JSON.stringify(expected),5000);
+ assert.deepEqual(await savedGuestBasket(p),expected);assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ assert.deepEqual(await visibleRouteIds(p),['banana','batata','tomate']);
+ assert.equal(await corridorSummary(p),'0 pegos 3 a pegar 0 não encontrados');
+ assert.equal(await p.text('#bTotal'),'R$ 0,00');assert.equal(await p.text('#mercPegos'),'0 de 4 itens');
+ assert.equal(await p.driver.executeScript('return document.getElementById("dobraLista").open'),true);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'rotaTituloCorredor');
+ assert.equal(await (await p.element('#limparMarcacoesCorredor')).isEnabled(),false);
+ await p.driver.executeScript('document.getElementById("limparMarcacoesCorredor").dispatchEvent(new Event("click",{bubbles:true}));');
+ await afterDebounce(p);assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await p.driver.navigate().refresh();await p.element('#resumoCorredor');assert.deepEqual(await savedGuestBasket(p),expected);
+});
+scenario('limpar corredor resolve flags legadas apenas nele e mantem total de itens pegos fora dele',async p=>{
+ const before=await overlappingFlagsFixture(p),raw=await guestRaw(p);
+ await monitorQuantityTotalWrites(p);
+ await (await p.element('#limparMarcacoesCorredor')).sendKeys(Key.ENTER);await p.alert(/Limpar as marcações/);
+ const expected=corridorUnmarked(before,1);
+ await p.driver.wait(async()=>JSON.stringify(await savedGuestBasket(p))===JSON.stringify(expected),5000);
+ assert.deepEqual(await savedGuestBasket(p),expected);assert.notEqual(await guestRaw(p),raw);
+ assert.equal(await corridorSummary(p),'0 pegos 3 a pegar 0 não encontrados');
+ assert.equal(await p.text('#mercPegos'),'1 de 4 itens');assert.equal(await p.text('#bTotal'),'R$ 24,90');
+ assert.equal(await marketProgress(p),'25%');assert.equal(expected.codigo,before.codigo);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await centeredClick(p,'#tiraCorr [data-corr="6"]');await afterDebounce(p);
+ assert.equal(await corridorSummary(p),'1 pego 0 a pegar 0 não encontrados');
+ assert.equal(await (await p.element('#limparMarcacoesCorredor')).isEnabled(),true);
+});
+scenario('limpeza de marcacoes conserva memoria apos falha e retry salva apenas a revisao do corredor',async p=>{
+ await pendingRouteFixture(p);const before=await savedGuestBasket(p),raw=await guestRaw(p);
+ await failStateWrites(p);
+ await centeredClick(p,'#limparMarcacoesCorredor');await p.alert(/Limpar as marcações/);
+ await p.waitText('#salvamentoAviso','Não foi possível salvar');assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.equal(await corridorSummary(p),'0 pegos 3 a pegar 0 não encontrados');assert.equal(await p.text('#bTotal'),'R$ 0,00');
+ assert.equal(await (await p.element('#limparMarcacoesCorredor')).isEnabled(),false);
+ await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
+ const expected=corridorUnmarked(before,1);assert.deepEqual(await savedGuestBasket(p),expected);
+ await p.driver.navigate().refresh();await p.element('#resumoCorredor');assert.deepEqual(await savedGuestBasket(p),expected);
+});

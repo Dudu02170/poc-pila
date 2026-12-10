@@ -2381,6 +2381,7 @@ function desenharRota(){
       </header>
       <div id="itensCorredor">${itens.map(i => linhaPegar(i)).join("")}</div>
     </section>
+    <button type="button" class="btn btn-n" id="limparMarcacoesCorredor" ${pegos + naoEncontrados ? "" : "disabled"}>Limpar marcações deste corredor</button>
     <div class="nav-corr">
       <button class="btn btn-n btn-g" id="corrAnt" ${pos === 0 ? "disabled" : ""}>← Anterior</button>
       <button class="btn ${abertos ? "btn-n" : "btn-v"} btn-g" id="corrProx">
@@ -2410,6 +2411,7 @@ function desenharRota(){
       ${porC[c].map(i => linhaPegar(i)).join("")}
     </section>`).join("");
 
+  $("#limparMarcacoesCorredor").addEventListener("click", () => limparMarcacoesCorredor(n));
   $("#corrAnt").addEventListener("click", () => { S.corredorAtual = rota[pos - 1]; salvar(); desenharRota(); });
   $("#corrProx").addEventListener("click", () => {
     if (pos === rota.length - 1) return ir("#/mercado/pagar");
@@ -2436,6 +2438,14 @@ function desenharRota(){
   aplicarFiltroRota();
   atualizarBarra();   /* mantém a barra de baixo e o topo do mercado em sincronia */
   if (rolagem) window.scrollTo(0, rolagem);
+}
+function limparMarcacoesCorredor(n){
+  const marcados = S.cesta.filter(i => GRUPO[i.g].corredor === n && estadoItem(i) !== "aberto");
+  if (!marcados.length) return;
+  if (!confirm("Limpar as marcações de pego e não encontrado deste corredor? Produtos, quantidades e outros corredores serão mantidos.")) return;
+  marcados.forEach(i => { i.pego = false; i.faltou = false; });
+  salvar(); desenharRota();
+  $("#rotaTituloCorredor").focus();
 }
 function aplicarFiltroRota(){
   const linhas = $$("#itensCorredor .pegar-linha");
