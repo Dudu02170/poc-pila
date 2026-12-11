@@ -71,3 +71,6 @@ Três Selenium novos, 100 previstos com os 97 anteriores preservados, exercitam 
 
 ## Revisar marcações do corredor
 Três Selenium novos (103 previstos, 100 anteriores intactos) cobrem limpeza confirmada apenas no corredor atual, cancelamento/guarda sem marcações, filtro/lista aberta/foco/recarga, flags legadas com itens externos preservados e falha/retry do Storage. Catálogo fictício, sem PDV/pagamento reais. Suporte, fixtures gerais, dependências e protocolo intactos; critérios/limites em KNOWN_ISSUES.md e resultado/logs no Actions/PR #2.
+
+## Filtro de não encontrados na lista inteira
+Três Selenium novos, 106 previstos com os 103 anteriores intactos, cobrem teclado/contagem, corredores vazios, independência do filtro de pendentes e consulta sem gravações; edição de quantidade/desmarcação, navegação/lista aberta/recarga e prioridade de pego em flags legadas. Ver critérios em KNOWN_ISSUES.md. Filtro somente visual, reiniciado ao reler lista/perfil; não busca estoque da loja. UI/Storage reais no Chrome isolado, catálogo fictício, sem autenticação/PDV/pagamento ou concorrência segura. Resultado/logs integrais no Actions/PR #2.

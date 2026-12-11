@@ -1309,6 +1309,7 @@ const ESTADO_ZERO = () => ({
 let S = ESTADO_ZERO();
 let USUARIO = null;
 let somentePendentesRota = false; // Filtro visual desta aba; não integra a lista salva.
+let somenteFaltantesLista = false; // Revisão visual da lista inteira; sem persistência.
 
 let salvaTimer = null;
 let estadoPendente = false;
@@ -1414,6 +1415,7 @@ function lerEstado(){
 }
 function carregarEstado(resultado = lerEstado()){
   somentePendentesRota = false;
+  somenteFaltantesLista = false;
   limparCopia();
   $("#copiaAtualTexto").textContent = "";
   $("#listaComprasTexto").textContent = "";
@@ -2399,7 +2401,12 @@ function desenharRota(){
     </details>
     <details class="dobra" id="dobraLista"${S.abreLista ? " open" : ""}>
       <summary>Ver a lista inteira (${S.cesta.length} produtos)</summary>
-      <div class="corpo" id="listaToda"></div>
+      <div class="corpo">
+        <label class="lembrar"><input type="checkbox" id="listaSoFaltantes"${somenteFaltantesLista ? " checked" : ""}
+          aria-controls="listaToda" aria-describedby="listaFiltroTexto"> Somente não encontrados na lista inteira</label>
+        <p class="sub" id="listaFiltroTexto" role="status"></p>
+        <div id="listaToda"></div>
+      </div>
     </details>`;
 
   const toda = $("#listaToda");
@@ -2435,6 +2442,10 @@ function desenharRota(){
   $("#rotaSoPendentes").addEventListener("change", e => {
     somentePendentesRota = e.target.checked; aplicarFiltroRota();
   });
+  $("#listaSoFaltantes").addEventListener("change", e => {
+    somenteFaltantesLista = e.target.checked; aplicarFiltroListaToda();
+  });
+  aplicarFiltroListaToda();
   aplicarFiltroRota();
   atualizarBarra();   /* mantém a barra de baixo e o topo do mercado em sincronia */
   if (rolagem) window.scrollTo(0, rolagem);
@@ -2459,6 +2470,23 @@ function aplicarFiltroRota(){
     ? "Mostrando todos os itens deste corredor."
     : abertos ? `${abertos} ${abertos === 1 ? "item pendente neste corredor." : "itens pendentes neste corredor."}`
     : "Nenhum item pendente neste corredor. Use Ver a lista inteira para rever as marcações.";
+}
+function aplicarFiltroListaToda(){
+  let faltantes = 0;
+  $$("#listaToda > .corredor").forEach(corredor => {
+    let faltantesCorredor = 0;
+    corredor.querySelectorAll(".pegar-linha").forEach(linha => {
+      const faltou = linha.dataset.rotaEstado === "faltou";
+      if (faltou) faltantesCorredor++;
+      linha.hidden = somenteFaltantesLista && !faltou;
+    });
+    faltantes += faltantesCorredor;
+    corredor.hidden = somenteFaltantesLista && !faltantesCorredor;
+  });
+  $("#listaFiltroTexto").textContent = !somenteFaltantesLista
+    ? `Mostrando todos os ${S.cesta.length} ${S.cesta.length === 1 ? "produto" : "produtos"} da lista.`
+    : faltantes ? `${faltantes} ${faltantes === 1 ? "produto não encontrado." : "produtos não encontrados."}`
+    : "Nenhum produto marcado como não encontrado. Desative o filtro para ver a lista inteira.";
 }
 function linhaPegar(i){
   const p = produtoDe(i), g = GRUPO[i.g], est = estadoItem(i);

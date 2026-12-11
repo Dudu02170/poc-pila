@@ -1153,3 +1153,81 @@ scenario('limpeza de marcacoes conserva memoria apos falha e retry salva apenas 
  const expected=corridorUnmarked(before,1);assert.deepEqual(await savedGuestBasket(p),expected);
  await p.driver.navigate().refresh();await p.element('#resumoCorredor');assert.deepEqual(await savedGuestBasket(p),expected);
 });
+
+
+scenario('filtro de nao encontrados na lista inteira e independente do corredor e nao grava dados',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#rotaSoPendentes');await centeredClick(p,'#dobraLista summary');await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p),value=await p.text('#bTotal'),progress=await p.text('#mercPegos');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana','batata','cafe','tomate']);
+ await monitorQuantityTotalWrites(p);
+ const checkbox=await p.element('#listaSoFaltantes');
+ assert.equal(await checkbox.getAttribute('aria-controls'),'listaToda');
+ await p.driver.executeScript('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',checkbox);
+ await checkbox.sendKeys(Key.SPACE);
+ assert.equal(await checkbox.isSelected(),true);assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['batata']);
+ await p.waitText('#listaFiltroTexto','1 produto não encontrado.');
+ assert.equal(await (await p.element('#listaFiltroTexto')).getAttribute('role'),'status');
+ assert.deepEqual(await p.driver.executeScript('return [...document.querySelectorAll("#listaToda > .corredor")].filter(e=>!e.hidden).map(e=>e.querySelector(".numero").textContent)'),['1']);
+ assert.deepEqual(await visibleRouteIds(p),['banana'],'filtro da lista inteira não muda os pendentes no corredor');
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ assert.equal(await p.text('#bTotal'),value);assert.equal(await p.text('#mercPegos'),progress);
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await checkbox.sendKeys(Key.SPACE);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana','batata','cafe','tomate']);
+ await p.waitText('#listaFiltroTexto','Mostrando todos os 4 produtos da lista.');
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});
+
+scenario('lista filtrada acompanha quantidade desmarcacao e navegacao sem perder contexto e recarga desliga filtro',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');await centeredClick(p,'#listaSoFaltantes');await afterDebounce(p);
+ const before=await savedGuestBasket(p);
+ await monitorQuantityTotalWrites(p);
+ await editMarketQuantity(p,'#listaToda','batata','2,5');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='batata').qtd===2.5,5000);
+ const edited=quantityEdited(before,'batata',2.5);assert.deepEqual(await savedGuestBasket(p),edited);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['batata']);
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),true);
+ assert.equal(await p.driver.executeScript('return document.activeElement.dataset.qtdMerc'),'batata');
+ await centeredClick(p,'#tiraCorr [data-corr="6"]');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),{...edited,corredorAtual:6});
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['batata']);
+ assert.equal(await p.driver.executeScript('return document.getElementById("dobraLista").open'),true);
+ const atSix=await savedGuestBasket(p);
+ await centeredClick(p,'#listaToda [data-faltou="batata"]');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='batata').faltou===false,5000);
+ const expected={...atSix,cesta:atSix.cesta.map(i=>i.g==='batata'?{...i,faltou:false}:i)};
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),[]);await p.waitText('#listaFiltroTexto','Nenhum produto marcado como não encontrado.');
+ assert.equal(await p.driver.executeScript('return [...document.querySelectorAll("#listaToda > .corredor")].every(e=>e.hidden)'),true);
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),true);
+ assert.equal(await p.driver.executeScript('return document.getElementById("dobraLista").open'),true);
+ assert.equal(atSix.filtro,'vendido');assert.equal(await p.text('#bTotal'),'R$ 9,40');
+ const writes=await p.driver.executeScript('return window.__qaTotalWrites.length');assert.equal(writes,3);
+ await p.driver.navigate().refresh();await p.element('#listaSoFaltantes');
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),false);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana','batata','cafe','tomate']);
+ assert.deepEqual(await savedGuestBasket(p),expected);
+});
+
+scenario('filtro da lista inteira respeita prioridade de pego em flags legadas e vazio nao altera compra',async p=>{
+ const fixture=await overlappingFlagsFixture(p,true);await centeredClick(p,'#dobraLista summary');await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p),value=await p.text('#bTotal'),progress=await p.text('#mercPegos');
+ await monitorQuantityTotalWrites(p);
+ await centeredClick(p,'#listaSoFaltantes');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana']);
+ await p.waitText('#listaFiltroTexto','1 produto não encontrado.');
+ assert.equal(await p.text('#bTotal'),value);assert.equal(await p.text('#mercPegos'),progress);
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await centeredClick(p,'#listaSoFaltantes');assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana','batata','cafe','tomate']);
+ assert.deepEqual(before.cesta,fixture.cesta);
+ // Todos sobrepostos são exibidos como pegos: nenhum entra no filtro de não encontrados.
+ const all={...before,cesta:before.cesta.map(i=>({...i,pego:true,faltou:true}))};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(all));
+ await p.driver.navigate().refresh();await p.element('#listaSoFaltantes');await afterDebounce(p);
+ const allBefore=await savedGuestBasket(p);await monitorQuantityTotalWrites(p);await centeredClick(p,'#listaSoFaltantes');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),[]);await p.waitText('#listaFiltroTexto','Nenhum produto marcado como não encontrado.');
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),allBefore);assert.deepEqual(allBefore.cesta,all.cesta);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});
