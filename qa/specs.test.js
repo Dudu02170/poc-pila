@@ -1280,7 +1280,11 @@ scenario('item ocultado apos marcacao devolve foco ao filtro do contexto sem mud
  assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana','batata','cafe','tomate']);
  await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),cleared);
  assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),2,'alternar filtro e restaurar foco nao grava');
- assert.equal(await p.text('#bTotal'),'R$ 14,89');
+ // Fixture usa vendido, sem eco: Banana caturra 6,90 + Tomate italiano 9,40.
+ assert.equal(cleared.filtro,'vendido');
+ assert.equal(await p.text('#itensCorredor [data-pega="banana"] .vl'),'R$ 6,90');
+ assert.equal(await p.text('#itensCorredor [data-pega="tomate"] .vl'),'R$ 9,40');
+ assert.equal(await p.text('#bTotal'),'R$ 16,30');
  await p.driver.navigate().refresh();await p.element('#listaSoFaltantes');assert.deepEqual(await savedGuestBasket(p),cleared);
  assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),false);
 });
