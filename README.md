@@ -89,3 +89,5 @@ Na rota do mercado, **Qtd.** permite editar a quantidade no corredor atual ou na
 Na rota, **Limpar marcações deste corredor** permite conferir novamente os itens após confirmação. Limpa pego/não encontrado somente no corredor atual, mantendo produtos, quantidades e os outros corredores. O filtro continua ativo e o total passa a refletir os itens ainda marcados como pegos. Se o salvamento falhar, mantenha a aba e use Tentar salvar lista.
 
 Em **Ver a lista inteira**, use **Somente não encontrados na lista inteira** para revisar os produtos marcados como não encontrados, ocultando corredores sem resultados. A consulta mantém quantidades, valores e marcações; é independente do filtro de pendentes do corredor atual. Editar ou desmarcar atualiza a seleção. A preferência fica apenas nesta aba e volta desligada ao recarregar ou reler a lista/perfil.
+
+Ao marcar ou desmarcar um produto na rota, o foco do teclado permanece na mesma ação do corredor ou da lista inteira. Se o filtro ocultar o produto, o foco volta ao filtro daquele contexto, que permanece selecionado. A consulta e o salvamento mantêm suas regras anteriores.

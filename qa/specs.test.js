@@ -1231,3 +1231,73 @@ scenario('filtro da lista inteira respeita prioridade de pego em flags legadas e
  await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),allBefore);assert.deepEqual(allBefore.cesta,all.cesta);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+async function focusedRouteAction12(p,scope,attribute,id){
+ return p.driver.executeScript('const e=document.activeElement;return !!e&&e.matches("["+arguments[1]+"]")&&e.getAttribute(arguments[1])===arguments[2]&&!!e.closest(arguments[0]);',scope,attribute,id);
+}
+async function enterRouteAction12(p,scope,attribute,id){
+ const button=await p.element(scope+' ['+attribute+'="'+id+'"]');
+ await p.driver.executeScript('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',button);
+ await button.sendKeys(Key.ENTER);
+}
+scenario('marcar e desmarcar pelo teclado mantem foco na mesma acao do corredor apos redesenho',async p=>{
+ await pendingRouteFixture(p);let expected=await savedGuestBasket(p);
+ await monitorQuantityTotalWrites(p);
+ for(const [attribute,flags]of [
+  ['data-pega',{pego:true,faltou:false}],['data-pega',{pego:false,faltou:false}],
+  ['data-faltou',{pego:false,faltou:true}],['data-faltou',{pego:false,faltou:false}]
+ ]){
+  await enterRouteAction12(p,'#itensCorredor',attribute,'banana');
+  expected={...expected,cesta:expected.cesta.map(i=>i.g==='banana'?{...i,...flags}:i)};
+  await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),expected);
+  assert.equal(await focusedRouteAction12(p,'#itensCorredor',attribute,'banana'),true);
+  assert.deepEqual(await visibleRouteIds(p),['banana','batata','tomate']);
+ }
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),4);
+ assert.equal(await corridorSummary(p),'1 pego 1 a pegar 1 não encontrado');
+ await p.driver.navigate().refresh();await p.element('#itensCorredor');assert.deepEqual(await savedGuestBasket(p),expected);
+});
+
+scenario('item ocultado apos marcacao devolve foco ao filtro do contexto sem mudar preferencia ou outros dados',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#rotaSoPendentes');await centeredClick(p,'#dobraLista summary');await centeredClick(p,'#listaSoFaltantes');await afterDebounce(p);
+ const before=await savedGuestBasket(p);await monitorQuantityTotalWrites(p);
+ await enterRouteAction12(p,'#itensCorredor','data-pega','banana');await afterDebounce(p);
+ const marked={...before,cesta:before.cesta.map(i=>i.g==='banana'?{...i,pego:true,faltou:false}:i)};
+ assert.deepEqual(await savedGuestBasket(p),marked);
+ assert.deepEqual(await visibleRouteIds(p),[]);assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['batata']);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'rotaSoPendentes');
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ await (await p.element('#rotaSoPendentes')).sendKeys(Key.SPACE);
+ assert.deepEqual(await visibleRouteIds(p),['banana','batata','tomate']);
+ await enterRouteAction12(p,'#listaToda','data-faltou','batata');await afterDebounce(p);
+ const cleared={...marked,cesta:marked.cesta.map(i=>i.g==='batata'?{...i,faltou:false}:i)};
+ assert.deepEqual(await savedGuestBasket(p),cleared);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),[]);await p.waitText('#listaFiltroTexto','Nenhum produto marcado como não encontrado.');
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'listaSoFaltantes');
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),true);
+ assert.equal(await p.driver.executeScript('return document.getElementById("dobraLista").open'),true);
+ await (await p.element('#listaSoFaltantes')).sendKeys(Key.SPACE);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana','batata','cafe','tomate']);
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),cleared);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),2,'alternar filtro e restaurar foco nao grava');
+ assert.equal(await p.text('#bTotal'),'R$ 14,89');
+ await p.driver.navigate().refresh();await p.element('#listaSoFaltantes');assert.deepEqual(await savedGuestBasket(p),cleared);
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),false);
+});
+
+scenario('marcacao na lista inteira preserva contexto foco e metadados mesmo com falha de escrita e retry',async p=>{
+ await overlappingFlagsFixture(p,true);await centeredClick(p,'#dobraLista summary');await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);await failStateWrites(p);
+ await enterRouteAction12(p,'#listaToda','data-faltou','batata');await p.waitText('#salvamentoAviso','Não foi possível salvar');
+ assert.equal(await focusedRouteAction12(p,'#listaToda','data-faltou','batata'),true,'nao foca copia do mesmo produto no corredor');
+ assert.equal(await p.driver.executeScript('return document.getElementById("dobraLista").open'),true);
+ assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.equal(await p.text('#bTotal'),'R$ 9,40');
+ await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
+ const expected={...before,cesta:before.cesta.map(i=>i.g==='batata'?{...i,pego:false,faltou:true}:i)};
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ await enterRouteAction12(p,'#listaToda','data-pega','batata');await afterDebounce(p);
+ const taken={...expected,cesta:expected.cesta.map(i=>i.g==='batata'?{...i,pego:true,faltou:false}:i)};
+ assert.deepEqual(await savedGuestBasket(p),taken);assert.equal(await focusedRouteAction12(p,'#listaToda','data-pega','batata'),true);
+ await p.driver.navigate().refresh();await p.element('#listaToda');assert.deepEqual(await savedGuestBasket(p),taken);
+});

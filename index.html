@@ -2511,6 +2511,11 @@ function linhaPegar(i){
       title="Não achei">${est === "faltou" ? "↺" : "✕"}</button>
   </div>`;
 }
+function focarMarcacaoRota(origem, atributo, gid){
+  const botao = $(origem)?.querySelector('[' + atributo + '="' + gid + '"]');
+  if (botao && !botao.closest("[hidden]")) botao.focus();
+  else $(origem === "#listaToda" ? "#listaSoFaltantes" : "#rotaSoPendentes")?.focus();
+}
 $("#v-rota").addEventListener("click", e => {
   const editar = e.target.closest("[data-qtd-merc]");
   if (editar){
@@ -2522,16 +2527,19 @@ $("#v-rota").addEventListener("click", e => {
     return;
   }
   const pega = e.target.closest("[data-pega]"), faltou = e.target.closest("[data-faltou]");
+  const origem = (pega || faltou)?.closest("#listaToda") ? "#listaToda" : "#itensCorredor";
   if (pega){
     const i = noCarrinho(pega.dataset.pega); if (!i) return;
     if (i.pego){ i.pego = false; if (i.faltou) i.faltou = false; }
     else { i.pego = true; i.faltou = false; }
     salvar(); desenharRota();
+    focarMarcacaoRota(origem, "data-pega", i.g);
   } else if (faltou){
     const i = noCarrinho(faltou.dataset.faltou); if (!i) return;
     if (estadoItem(i) === "faltou"){ i.faltou = false; }
     else { i.faltou = true; i.pego = false; }
     salvar(); desenharRota();
+    focarMarcacaoRota(origem, "data-faltou", i.g);
   }
 });
 function buscaNoMercado(termo){
