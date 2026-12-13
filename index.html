@@ -1310,6 +1310,7 @@ let S = ESTADO_ZERO();
 let USUARIO = null;
 let somentePendentesRota = false; // Filtro visual desta aba; não integra a lista salva.
 let somenteFaltantesLista = false; // Revisão visual da lista inteira; sem persistência.
+let buscaListaToda = ""; // Busca visual da lista inteira; sem persistência.
 
 let salvaTimer = null;
 let estadoPendente = false;
@@ -1416,6 +1417,7 @@ function lerEstado(){
 function carregarEstado(resultado = lerEstado()){
   somentePendentesRota = false;
   somenteFaltantesLista = false;
+  buscaListaToda = "";
   limparCopia();
   $("#copiaAtualTexto").textContent = "";
   $("#listaComprasTexto").textContent = "";
@@ -2402,6 +2404,9 @@ function desenharRota(){
     <details class="dobra" id="dobraLista"${S.abreLista ? " open" : ""}>
       <summary>Ver a lista inteira (${S.cesta.length} produtos)</summary>
       <div class="corpo">
+        <input class="busca" id="listaBusca" type="search" placeholder="Buscar na lista inteira por nome ou marca"
+          aria-label="Buscar na lista inteira por nome ou marca" aria-controls="listaToda" aria-describedby="listaFiltroTexto">
+        <button class="btn" id="listaLimparBusca" type="button">Limpar busca</button>
         <label class="lembrar"><input type="checkbox" id="listaSoFaltantes"${somenteFaltantesLista ? " checked" : ""}
           aria-controls="listaToda" aria-describedby="listaFiltroTexto"> Somente não encontrados na lista inteira</label>
         <p class="sub" id="listaFiltroTexto" role="status"></p>
@@ -2442,6 +2447,17 @@ function desenharRota(){
   $("#rotaSoPendentes").addEventListener("change", e => {
     somentePendentesRota = e.target.checked; aplicarFiltroRota();
   });
+  $("#listaBusca").value = buscaListaToda;
+  $("#listaBusca").addEventListener("input", e => {
+    buscaListaToda = e.target.value;
+    aplicarFiltroListaToda();
+  });
+  $("#listaLimparBusca").addEventListener("click", () => {
+    buscaListaToda = "";
+    $("#listaBusca").value = "";
+    aplicarFiltroListaToda();
+    $("#listaBusca").focus();
+  });
   $("#listaSoFaltantes").addEventListener("change", e => {
     somenteFaltantesLista = e.target.checked; aplicarFiltroListaToda();
   });
@@ -2472,18 +2488,28 @@ function aplicarFiltroRota(){
     : "Nenhum item pendente neste corredor. Use Ver a lista inteira para rever as marcações.";
 }
 function aplicarFiltroListaToda(){
-  let faltantes = 0;
+  const busca = normalizarBusca(buscaListaToda);
+  let faltantes = 0, visiveis = 0;
   $$("#listaToda > .corredor").forEach(corredor => {
-    let faltantesCorredor = 0;
+    let visiveisCorredor = 0;
     corredor.querySelectorAll(".pegar-linha").forEach(linha => {
       const faltou = linha.dataset.rotaEstado === "faltou";
-      if (faltou) faltantesCorredor++;
-      linha.hidden = somenteFaltantesLista && !faltou;
+      if (faltou) faltantes++;
+      const item = busca ? noCarrinho(linha.querySelector("[data-pega]").dataset.pega) : null;
+      const corresponde = !busca || (item && (
+        normalizarBusca(GRUPO[item.g].nome).includes(busca) ||
+        normalizarBusca(produtoDe(item).m).includes(busca)
+      ));
+      linha.hidden = (somenteFaltantesLista && !faltou) || !corresponde;
+      if (!linha.hidden) visiveisCorredor++;
     });
-    faltantes += faltantesCorredor;
-    corredor.hidden = somenteFaltantesLista && !faltantesCorredor;
+    visiveis += visiveisCorredor;
+    corredor.hidden = !visiveisCorredor;
   });
-  $("#listaFiltroTexto").textContent = !somenteFaltantesLista
+  $("#listaFiltroTexto").textContent = busca
+    ? visiveis ? `${visiveis} de ${S.cesta.length} produtos nesta busca${somenteFaltantesLista ? " (somente não encontrados)" : ""}.`
+      : "Nenhum produto nesta busca. Limpe a busca ou desative o filtro para ver a lista inteira."
+    : !somenteFaltantesLista
     ? `Mostrando todos os ${S.cesta.length} ${S.cesta.length === 1 ? "produto" : "produtos"} da lista.`
     : faltantes ? `${faltantes} ${faltantes === 1 ? "produto não encontrado." : "produtos não encontrados."}`
     : "Nenhum produto marcado como não encontrado. Desative o filtro para ver a lista inteira.";

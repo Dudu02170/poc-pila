@@ -91,3 +91,6 @@ Na rota, **Limpar marcações deste corredor** permite conferir novamente os ite
 Em **Ver a lista inteira**, use **Somente não encontrados na lista inteira** para revisar os produtos marcados como não encontrados, ocultando corredores sem resultados. A consulta mantém quantidades, valores e marcações; é independente do filtro de pendentes do corredor atual. Editar ou desmarcar atualiza a seleção. A preferência fica apenas nesta aba e volta desligada ao recarregar ou reler a lista/perfil.
 
 Ao marcar ou desmarcar um produto na rota, o foco do teclado permanece na mesma ação do corredor ou da lista inteira. Se o filtro ocultar o produto, o foco volta ao filtro daquele contexto, que permanece selecionado. A consulta e o salvamento mantêm suas regras anteriores.
+
+
+Em **Ver a lista inteira**, busque por nome do produto ou marca exibida, sem diferenciar acentos ou maiúsculas. A busca combina com **Somente não encontrados**; **Limpar busca** mantém esse filtro. Resultados e corredores se atualizam sem mudar quantidades, marcações ou dados salvos. A consulta acompanha a navegação e as edições nesta aba, mas é apagada ao recarregar ou reler uma lista/perfil.

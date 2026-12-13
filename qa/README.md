@@ -77,3 +77,6 @@ Três Selenium novos, 106 previstos com os 103 anteriores intactos, cobrem tecla
 
 ## Foco após marcar produtos na rota (QA-PILA-012)
 Três Selenium novos, 109 previstos, preservam os 106 anteriores: pego/não encontrado/desfazer via Enter, foco no novo botão do mesmo contexto ou no filtro quando a linha some, lista inteira versus cópia no corredor, flags legadas, erro/retry e dados/gravações completos. Foco não altera filtro ou adiciona escrita. Oito combinações do handler real/DOM mínimo passaram antes da regressão integral; não substitui navegador. Suporte/fixtures gerais/dependências/persistência intactos. Chrome/Storage reais, erro de escrita controlado; leitor de tela e outros navegadores pendentes. Critérios/limites em KNOWN_ISSUES.md; conferir Actions/logs no PR #2.
+
+
+Busca da lista inteira (QA-PILA-013): três Selenium novos, 112 previstos com os 109 anteriores intactos. Nome/marca normalizados, marca econômica efetivamente exibida, combinação com não encontrados, limpar/vazio/grupos, foco e consulta sem escrita; quantidade/navegação/recarga e erro/retry/flags legadas com estado completo. Doze combinações do filtro real com DOM mínimo e sintaxe passaram localmente; conferir regressão integral/logs no PR #2. Sem novos serviços/dependências, sem autenticação/PDV/pagamento reais; critérios e limites em KNOWN_ISSUES.md.
