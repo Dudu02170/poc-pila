@@ -1378,3 +1378,93 @@ scenario('busca combinada respeita prioridade de flags legadas e erro de salvame
  assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'');
  assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),false);
 });
+
+async function downloadedSlice14(p){
+ const before=new Set(await readdir(p.downloadDir));let file;
+ await centeredClick(p,'#listaBaixarTxt');await p.waitText('#listaRecorteTexto','Download do recorte solicitado');
+ await p.driver.wait(async()=>{
+  for(const name of await readdir(p.downloadDir)){
+   if(before.has(name)||!name.endsWith('.txt'))continue;
+   const path=join(p.downloadDir,name);try{await readFile(path,'utf8');file=path;return true;}catch{}
+  }
+  return false;
+ },10000,'recorte TXT concluido pelo Chrome');
+ return readFile(file,'utf8');
+}
+scenario('recorte TXT acompanha busca e nao encontrados com subtotal proprio sem ler ou gravar Storage',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p),progress=await p.text('#mercPegos'),value=await p.text('#bTotal');
+ await monitorQuantityTotalWrites(p);await p.fill('#listaBusca','  BATATA  ');await centeredClick(p,'#listaSoFaltantes');
+ await centeredClick(p,'#rotaSoPendentes');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['batata']);
+ await p.driver.executeScript(`window.__qaSliceRead=Storage.prototype.getItem;window.__qaSliceReads=0;
+ Storage.prototype.getItem=function(key){if(this===localStorage){window.__qaSliceReads++;throw new DOMException("QA leitura","SecurityError");}return window.__qaSliceRead.call(this,key);};`);
+ try{
+  assert.equal(await downloadedSlice14(p),[
+   'PILA — Recorte da lista de compras','Produtos no recorte: 1 de 4','Busca por nome ou marca: ativa','Somente não encontrados: sim',
+   'Consulta parcial; não indica compra concluída.','','Corredor 1 — Hortifruti',
+   '- Batata | 1 kg | Batata inglesa lavada | R$ 5,80 | não encontrado','',
+   'Subtotal do recorte: R$ 5,80','Valores do catálogo fictício. Não confirma preço ou pagamento.',''
+  ].join('\n'));
+  assert.equal(await p.driver.executeScript('return window.__qaSliceReads'),0);
+ }finally{await p.driver.executeScript('Storage.prototype.getItem=window.__qaSliceRead');}
+ assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'  BATATA  ');
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),true);
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ assert.equal(await p.text('#mercPegos'),progress);assert.equal(await p.text('#bTotal'),value);
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await centeredClick(p,'#listaLimparBusca');assert.equal(await p.driver.executeScript('return document.getElementById("listaRecorteTexto").textContent'),'');
+ await centeredClick(p,'#listaSoFaltantes');const all=await downloadedSlice14(p);
+ assert.match(all,/Produtos no recorte: 4 de 4/);
+ assert.match(all,/- Banana \| 1 kg \| Banana caturra \| R\$ 6,90 \| a pegar/);
+ assert.match(all,/- Tomate \| 1 kg \| Tomate italiano \| R\$ 9,40 \| pego/);
+ assert.match(all,/Corredor 6 — Mercearia doce/);assert.match(all,/Subtotal do recorte: R\$ 47,00/);
+ assert.equal(await p.driver.executeScript('return document.querySelectorAll("a[download]").length'),0);
+ assert.deepEqual(await savedGuestBasket(p),before);
+});
+scenario('recorte TXT usa quantidade e marca da edicao em memoria sem limpar erro de salvamento',async p=>{
+ await marketQuantityFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);
+ await p.fill('#listaBusca','Feira do Dia');await failStateWrites(p);
+ await editMarketQuantity(p,'#listaToda','banana','2,25');await p.waitText('#salvamentoAviso','Não foi possível salvar');
+ const text=await downloadedSlice14(p);
+ assert.match(text,/Produtos no recorte: 1 de 2/);
+ assert.match(text,/- Banana \| 2,25 kg \| Feira do Dia \| R\$ 12,35 \| pego/);
+ assert.match(text,/Subtotal do recorte: R\$ 12,35/);assert.doesNotMatch(text,/Café torrado/);
+ assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.equal(await p.driver.executeScript('return document.getElementById("salvamentoAviso").hidden'),false);
+ assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'Feira do Dia');
+ await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
+ const expected=quantityEdited(before,'banana',2.25);assert.deepEqual(await savedGuestBasket(p),expected);
+ await p.driver.navigate().refresh();await p.element('#listaBusca');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'');
+});
+scenario('recorte vazio bloqueia download e falha de URL permite nova tentativa sem alterar flags legadas',async p=>{
+ await overlappingFlagsFixture(p,true);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);await monitorQuantityTotalWrites(p);
+ await p.fill('#listaBusca','tomate');await centeredClick(p,'#listaSoFaltantes');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),[]);
+ assert.equal(await (await p.element('#listaBaixarTxt')).isEnabled(),false);
+ const files=await readdir(p.downloadDir);
+ await p.driver.executeScript('document.getElementById("listaBaixarTxt").dispatchEvent(new Event("click",{bubbles:true}))');
+ await p.waitText('#listaRecorteTexto','Nenhum produto nesta consulta');
+ assert.deepEqual(await readdir(p.downloadDir),files);
+ await centeredClick(p,'#listaSoFaltantes');assert.equal(await (await p.element('#listaBaixarTxt')).isEnabled(),true);
+ assert.equal(await p.driver.executeScript('return document.getElementById("listaRecorteTexto").textContent'),'');
+ await p.driver.executeScript('window.__qaSliceURL=URL.createObjectURL;URL.createObjectURL=()=>{throw Error("QA download indisponível")}');
+ try{
+  await centeredClick(p,'#listaBaixarTxt');await p.waitText('#listaRecorteTexto','Não foi possível baixar o recorte');
+  assert.deepEqual(await readdir(p.downloadDir),files);
+ }finally{await p.driver.executeScript('URL.createObjectURL=window.__qaSliceURL');}
+ const text=await downloadedSlice14(p);
+ assert.match(text,/- Tomate \| 1 kg \| Tomate italiano \| R\$ 9,40 \| pego/,'pego prevalece nas flags sobrepostas');
+ assert.doesNotMatch(text,/\| não encontrado/);
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ assert.equal(await p.driver.executeScript('return document.querySelectorAll("a[download]").length'),0);
+});

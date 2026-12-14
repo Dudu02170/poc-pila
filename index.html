@@ -2410,6 +2410,9 @@ function desenharRota(){
         <label class="lembrar"><input type="checkbox" id="listaSoFaltantes"${somenteFaltantesLista ? " checked" : ""}
           aria-controls="listaToda" aria-describedby="listaFiltroTexto"> Somente não encontrados na lista inteira</label>
         <p class="sub" id="listaFiltroTexto" role="status"></p>
+        <button class="btn btn-v" id="listaBaixarTxt" type="button" aria-describedby="listaRecorteAjuda">Baixar recorte visível (.txt)</button>
+        <p class="sub" id="listaRecorteAjuda">Copia apenas os produtos desta consulta, com situação e subtotal. É um recorte da lista inteira; não confirma compra ou pagamento.</p>
+        <p class="sub" id="listaRecorteTexto" role="status" aria-live="polite"></p>
         <div id="listaToda"></div>
       </div>
     </details>`;
@@ -2461,6 +2464,7 @@ function desenharRota(){
   $("#listaSoFaltantes").addEventListener("change", e => {
     somenteFaltantesLista = e.target.checked; aplicarFiltroListaToda();
   });
+  $("#listaBaixarTxt").addEventListener("click", baixarRecorteLista);
   aplicarFiltroListaToda();
   aplicarFiltroRota();
   atualizarBarra();   /* mantém a barra de baixo e o topo do mercado em sincronia */
@@ -2487,25 +2491,63 @@ function aplicarFiltroRota(){
     : abertos ? `${abertos} ${abertos === 1 ? "item pendente neste corredor." : "itens pendentes neste corredor."}`
     : "Nenhum item pendente neste corredor. Use Ver a lista inteira para rever as marcações.";
 }
+function itensRecorteLista(){
+  const busca = normalizarBusca(buscaListaToda);
+  return S.cesta.filter(i => (!somenteFaltantesLista || estadoItem(i) === "faltou") &&
+    (!busca || normalizarBusca(GRUPO[i.g].nome).includes(busca) || normalizarBusca(produtoDe(i).m).includes(busca)));
+}
+function textoRecorteLista(itens){
+  const linhas = ["PILA — Recorte da lista de compras", `Produtos no recorte: ${itens.length} de ${S.cesta.length}`,
+    `Busca por nome ou marca: ${normalizarBusca(buscaListaToda) ? "ativa" : "sem busca"}`,
+    `Somente não encontrados: ${somenteFaltantesLista ? "sim" : "não"}`,
+    "Consulta parcial; não indica compra concluída."];
+  const corredores = agrupaPorCorredor(itens);
+  Object.keys(corredores).map(Number).sort((a,b) => a-b).forEach(n => {
+    linhas.push("", `Corredor ${n} — ${CORR[n].nome}`);
+    corredores[n].forEach(i => {
+      const g = GRUPO[i.g], p = produtoDe(i), estado = estadoItem(i);
+      const situacao = estado === "pego" ? "pego" : estado === "faltou" ? "não encontrado" : "a pegar";
+      linhas.push(`- ${g.nome} | ${String(i.qtd).replace(".", ",")} ${g.un} | ${p.m} | ${real(subtotal(i))} | ${situacao}`);
+    });
+  });
+  linhas.push("", `Subtotal do recorte: ${real(itens.reduce((s,i) => s + subtotal(i), 0))}`,
+    "Valores do catálogo fictício. Não confirma preço ou pagamento.");
+  return linhas.join("\n") + "\n";
+}
+function baixarRecorteLista(){
+  if (!USUARIO) return;
+  const texto = $("#listaRecorteTexto"), itens = itensRecorteLista();
+  if (!itens.length){ texto.textContent = "Nenhum produto nesta consulta. Ajuste os filtros antes de baixar."; return; }
+  let url;
+  try {
+    url = URL.createObjectURL(new Blob([textoRecorteLista(itens)], { type:"text/plain;charset=utf-8" }));
+    const link = document.createElement("a");
+    link.href = url; link.download = "pila-recorte-da-lista.txt"; link.hidden = true;
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => URL.revokeObjectURL(url), 1000);
+    texto.textContent = "Download do recorte solicitado. Confira o arquivo; a lista e suas marcações não foram alteradas.";
+  } catch (e) {
+    if (url) URL.revokeObjectURL(url);
+    texto.textContent = "Não foi possível baixar o recorte. Tente novamente; os dados não foram alterados.";
+  }
+}
 function aplicarFiltroListaToda(){
   const busca = normalizarBusca(buscaListaToda);
+  const selecionados = new Set(itensRecorteLista().map(i => i.g));
   let faltantes = 0, visiveis = 0;
   $$("#listaToda > .corredor").forEach(corredor => {
     let visiveisCorredor = 0;
     corredor.querySelectorAll(".pegar-linha").forEach(linha => {
       const faltou = linha.dataset.rotaEstado === "faltou";
       if (faltou) faltantes++;
-      const item = busca ? noCarrinho(linha.querySelector("[data-pega]").dataset.pega) : null;
-      const corresponde = !busca || (item && (
-        normalizarBusca(GRUPO[item.g].nome).includes(busca) ||
-        normalizarBusca(produtoDe(item).m).includes(busca)
-      ));
-      linha.hidden = (somenteFaltantesLista && !faltou) || !corresponde;
+      linha.hidden = !selecionados.has(linha.querySelector("[data-pega]").dataset.pega);
       if (!linha.hidden) visiveisCorredor++;
     });
     visiveis += visiveisCorredor;
     corredor.hidden = !visiveisCorredor;
   });
+  $("#listaBaixarTxt").disabled = !visiveis;
+  $("#listaRecorteTexto").textContent = "";
   $("#listaFiltroTexto").textContent = busca
     ? visiveis ? `${visiveis} de ${S.cesta.length} produtos nesta busca${somenteFaltantesLista ? " (somente não encontrados)" : ""}.`
       : "Nenhum produto nesta busca. Limpe a busca ou desative o filtro para ver a lista inteira."
@@ -2803,3 +2845,4 @@ $$("[data-guarda]").forEach(grupo => {
 </script>
 </body>
 </html>
+

@@ -80,3 +80,7 @@ Três Selenium novos, 109 previstos, preservam os 106 anteriores: pego/não enco
 
 
 Busca da lista inteira (QA-PILA-013): três Selenium novos, 112 previstos com os 109 anteriores intactos. Nome/marca normalizados, marca econômica efetivamente exibida, combinação com não encontrados, limpar/vazio/grupos, foco e consulta sem escrita; quantidade/navegação/recarga e erro/retry/flags legadas com estado completo. Doze combinações do filtro real com DOM mínimo e sintaxe passaram localmente; conferir regressão integral/logs no PR #2. Sem novos serviços/dependências, sem autenticação/PDV/pagamento reais; critérios e limites em KNOWN_ISSUES.md.
+
+
+## TXT do recorte visível — 14/12/2026
+Três Selenium novos (115 previstos, 112 anteriores intactos) cobrem arquivo real da seleção compartilhada com a busca/não encontrados, quantidades/situações/marca econômica/subtotal independentes, sem leitura/escrita de Storage; preservação de filtros/estado/progresso; edição pendente de gravação, aviso/retry; vazio/flags legadas e falha de URL com recuperação. Sintaxe e sonda isolada dos helpers reais com catálogo fictício aprovadas; não substituem Chrome. Conferir Actions/logs no PR #2. Critérios em KNOWN_ISSUES.md (QA-PILA-014). Sem backend Java, serviços/dependências novos ou integração PDV/pagamento; Chrome isolado, catálogo fictício e falhas negativas injetadas. Branch fora da main.

@@ -94,3 +94,6 @@ Ao marcar ou desmarcar um produto na rota, o foco do teclado permanece na mesma 
 
 
 Em **Ver a lista inteira**, busque por nome do produto ou marca exibida, sem diferenciar acentos ou maiúsculas. A busca combina com **Somente não encontrados**; **Limpar busca** mantém esse filtro. Resultados e corredores se atualizam sem mudar quantidades, marcações ou dados salvos. A consulta acompanha a navegação e as edições nesta aba, mas é apagada ao recarregar ou reler uma lista/perfil.
+
+
+Em **Ver a lista inteira**, **Baixar recorte visível (.txt)** copia somente os produtos que correspondem à busca por nome/marca e ao filtro de não encontrados. Inclui situação, quantidades, marcas, valores estimados e subtotal do recorte, por corredor. O arquivo é identificado como parcial; não indica compra concluída nem confirma pagamento. O filtro do corredor atual não limita este recorte. Lista sem resultados não gera arquivo. Usa a edição atual em memória e mantém os avisos de salvamento; baixar não salva a lista nem libera saída com pendências. **Baixar lista de compras (.txt)** no planejamento continua copiando a lista completa.
