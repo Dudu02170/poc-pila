@@ -84,3 +84,13 @@ Busca da lista inteira (QA-PILA-013): três Selenium novos, 112 previstos com os
 
 ## TXT do recorte visível — 14/12/2026
 Três Selenium novos (115 previstos, 112 anteriores intactos) cobrem arquivo real da seleção compartilhada com a busca/não encontrados, quantidades/situações/marca econômica/subtotal independentes, sem leitura/escrita de Storage; preservação de filtros/estado/progresso; edição pendente de gravação, aviso/retry; vazio/flags legadas e falha de URL com recuperação. Sintaxe e sonda isolada dos helpers reais com catálogo fictício aprovadas; não substituem Chrome. Conferir Actions/logs no PR #2. Critérios em KNOWN_ISSUES.md (QA-PILA-014). Sem backend Java, serviços/dependências novos ou integração PDV/pagamento; Chrome isolado, catálogo fictício e falhas negativas injetadas. Branch fora da main.
+
+
+## QA-PILA-015 — Foco perdido ao trocar corredor (15/12/2026)
+Reconfirmado nos handlers reais de Anterior, Próximo e seleção direta: desenharRota substitui o controle acionado sem restaurar foco. Sonda com DOM/render mínimos reproduziu body nos três caminhos; não constitui execução anterior em navegador.
+
+Correção: após a troca existente, foca o título do corredor redesenhado, como já ocorre em Próximo com pendências. Mantém corredor escolhido, lista aberta, filtros/busca, produtos, quantidades, marcações, código e as chamadas existentes de salvamento. Não altera a saída para o caixa no último corredor nem cria preferência/gravação de foco.
+
+Aceitação: dois Selenium novos, 117 previstos com os 115 anteriores literalmente preservados. Teclado para próximo/anterior/seleção direta, título focado e unidade atual; uma gravação por troca com estado completo e totais preservados; filtros independentes/lista aberta/flags legadas, falha de escrita mantendo a navegação em memória, retry e recarga. Quatro sondagens locais dos handlers reais aprovadas (incluindo o caminho de pendências preservado), com mesma chamada única de salvar e cesta/código intactos. Sintaxe inline/specs aprovada; conferir resultado integral e logs no Actions/PR #2.
+
+Limites: Chrome isolado, catálogo fictício e UI/Storage reais; erro de escrita injetado apenas no negativo. Não valida leitor de tela, outros navegadores, autenticação/PDV/pagamento reais, backend Java ou exclusão mútua entre escritores. Sem dado real, migração, serviço/dependência nova ou envio externo. Branch fix/persistencia-ao-sair → qa/test-automation, dependente do PR #1 aberto e fora da main; sem merge/force-push.

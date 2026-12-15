@@ -2427,10 +2427,10 @@ function desenharRota(){
     </section>`).join("");
 
   $("#limparMarcacoesCorredor").addEventListener("click", () => limparMarcacoesCorredor(n));
-  $("#corrAnt").addEventListener("click", () => { S.corredorAtual = rota[pos - 1]; salvar(); desenharRota(); });
+  $("#corrAnt").addEventListener("click", () => { S.corredorAtual = rota[pos - 1]; salvar(); desenharRota(); $("#rotaTituloCorredor").focus(); });
   $("#corrProx").addEventListener("click", () => {
     if (pos === rota.length - 1) return ir("#/mercado/pagar");
-    S.corredorAtual = rota[pos + 1]; salvar(); desenharRota();
+    S.corredorAtual = rota[pos + 1]; salvar(); desenharRota(); $("#rotaTituloCorredor").focus();
   });
   $("#corrPendente").addEventListener("click", () => {
     if (proximoPendente === undefined) return;
@@ -2439,7 +2439,7 @@ function desenharRota(){
   });
   $("#tiraCorr").addEventListener("click", e => {
     const b = e.target.closest("[data-corr]"); if (!b) return;
-    S.corredorAtual = +b.dataset.corr; salvar(); desenharRota();
+    S.corredorAtual = +b.dataset.corr; salvar(); desenharRota(); $("#rotaTituloCorredor").focus();
   });
   $("#dobraBusca").addEventListener("toggle", e => { S.abreBusca = e.target.open; salvar(); });
   $("#dobraLista").addEventListener("toggle", e => { S.abreLista = e.target.open; salvar(); });

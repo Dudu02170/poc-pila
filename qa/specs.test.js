@@ -1468,3 +1468,56 @@ scenario('recorte vazio bloqueia download e falha de URL permite nova tentativa 
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
  assert.equal(await p.driver.executeScript('return document.querySelectorAll("a[download]").length'),0);
 });
+
+
+async function enterCorridor15(p,selector){
+ const button=await p.element(selector);
+ await p.driver.executeScript('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',button);
+ await button.sendKeys(Key.ENTER);
+}
+async function assertCorridorFocus15(p,n){
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'rotaTituloCorredor');
+ assert.equal(await (await p.element('#tiraCorr [aria-current="true"]')).getAttribute('data-corr'),String(n));
+}
+scenario('trocar corredor por anterior proximo e selecao direta restaura foco sem alterar itens ou duplicar gravacoes',async p=>{
+ await pendingRouteFixture(p);const before=await savedGuestBasket(p);
+ await monitorQuantityTotalWrites(p);
+ let writes=0;
+ for(const [selector,n] of [['#corrProx',6],['#corrAnt',1],['#tiraCorr [data-corr="6"]',6],['#tiraCorr [data-corr="1"]',1]]){
+  await enterCorridor15(p,selector);await assertCorridorFocus15(p,n);await afterDebounce(p);
+  assert.deepEqual(await savedGuestBasket(p),{...before,corredorAtual:n});
+  assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),++writes,'uma gravação existente por troca, sem gravação extra de foco');
+  assert.equal(await p.text('#bTotal'),'R$ 9,40');assert.equal(await p.text('#mercPegos'),'1 de 4 itens');
+  assert.deepEqual(await visibleRouteIds(p),n===1?['banana','batata','tomate']:['cafe']);
+ }
+ await p.driver.navigate().refresh();await p.element('#rotaTituloCorredor');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),before);
+});
+scenario('trocar corredor mantem filtros lista aberta flags legadas e foco mesmo com falha de salvamento e retry',async p=>{
+ await overlappingFlagsFixture(p,true);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);
+ await p.fill('#listaBusca','banana');await centeredClick(p,'#listaSoFaltantes');await centeredClick(p,'#rotaSoPendentes');await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana']);
+ await failStateWrites(p);
+ await enterCorridor15(p,'#corrProx');await assertCorridorFocus15(p,6);
+ await p.waitText('#salvamentoAviso','Não foi possível salvar');
+ assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'banana');
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),true);
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ assert.equal(await p.driver.executeScript('return document.getElementById("dobraLista").open'),true);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana']);assert.deepEqual(await visibleRouteIds(p),['cafe']);
+ assert.equal(await p.text('#bTotal'),'R$ 15,20');assert.equal(await p.text('#mercPegos'),'2 de 4 itens');
+ await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
+ const expected={...before,corredorAtual:6};assert.deepEqual(await savedGuestBasket(p),expected);
+ await enterCorridor15(p,'#corrAnt');await assertCorridorFocus15(p,1);await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),before);
+ assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'banana');
+ assert.deepEqual(await visibleRouteIds(p),[]);assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana']);
+ await p.driver.navigate().refresh();await p.element('#rotaSoPendentes');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),before);
+ assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'');
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),false);
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),false);
+});

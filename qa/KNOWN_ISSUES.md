@@ -287,3 +287,13 @@ Aceitação: três Selenium novos, 115 previstos, preservando os 112 anteriores 
 Consulta não grava, relê Storage, altera itens ou limpa pendências. Botão desabilitado sem resultados com guarda no handler; erro informa e permite nova tentativa. Mudar filtros/redesenhar limpa apenas o status anterior de download. Sem mudança de catálogo, cálculos de preços/quantidades, schema/protocolo, suporte ou dependências. Critérios mantidos no PR existente, branch fix/persistencia-ao-sair, base qa/test-automation dependente do PR #1 aberto; fora da main e sem merge/force-push.
 
 Limites: catálogo fictício e recorte dos dados em memória nesta aba, não de estoque real. Download solicitado não garante conclusão; UI/Storage/download reais no Chrome isolado, falhas negativas injetadas. Sem backend Java existente, autenticação/PDV/pagamento reais, leitor de tela/outros navegadores, exclusão mútua entre escritores, crash/quota reais, migração, serviço/dependência nova, dado real ou envio externo. Serialização de escritores e validação em outros navegadores continuam pendentes.
+
+
+## QA-PILA-015 — Foco perdido ao trocar corredor (15/12/2026)
+Reconfirmado nos handlers reais de Anterior, Próximo e seleção direta: desenharRota substitui o controle acionado sem restaurar foco. Sonda com DOM/render mínimos reproduziu body nos três caminhos; não constitui execução anterior em navegador.
+
+Correção: após a troca existente, foca o título do corredor redesenhado, como já ocorre em Próximo com pendências. Mantém corredor escolhido, lista aberta, filtros/busca, produtos, quantidades, marcações, código e as chamadas existentes de salvamento. Não altera a saída para o caixa no último corredor nem cria preferência/gravação de foco.
+
+Aceitação: dois Selenium novos, 117 previstos com os 115 anteriores literalmente preservados. Teclado para próximo/anterior/seleção direta, título focado e unidade atual; uma gravação por troca com estado completo e totais preservados; filtros independentes/lista aberta/flags legadas, falha de escrita mantendo a navegação em memória, retry e recarga. Quatro sondagens locais dos handlers reais aprovadas (incluindo o caminho de pendências preservado), com mesma chamada única de salvar e cesta/código intactos. Sintaxe inline/specs aprovada; conferir resultado integral e logs no Actions/PR #2.
+
+Limites: Chrome isolado, catálogo fictício e UI/Storage reais; erro de escrita injetado apenas no negativo. Não valida leitor de tela, outros navegadores, autenticação/PDV/pagamento reais, backend Java ou exclusão mútua entre escritores. Sem dado real, migração, serviço/dependência nova ou envio externo. Branch fix/persistencia-ao-sair → qa/test-automation, dependente do PR #1 aberto e fora da main; sem merge/force-push.

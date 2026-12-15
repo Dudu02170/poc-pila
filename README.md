@@ -97,3 +97,7 @@ Em **Ver a lista inteira**, busque por nome do produto ou marca exibida, sem dif
 
 
 Em **Ver a lista inteira**, **Baixar recorte visível (.txt)** copia somente os produtos que correspondem à busca por nome/marca e ao filtro de não encontrados. Inclui situação, quantidades, marcas, valores estimados e subtotal do recorte, por corredor. O arquivo é identificado como parcial; não indica compra concluída nem confirma pagamento. O filtro do corredor atual não limita este recorte. Lista sem resultados não gera arquivo. Usa a edição atual em memória e mantém os avisos de salvamento; baixar não salva a lista nem libera saída com pendências. **Baixar lista de compras (.txt)** no planejamento continua copiando a lista completa.
+
+
+### Navegação de corredor pelo teclado
+Ao usar Anterior, Próximo ou selecionar um corredor na rota do mercado, o foco segue para o título do corredor exibido. Lista aberta, busca, filtros e marcações são mantidos. Falhas de salvamento continuam visíveis e permitem tentar novamente; o foco não gera uma gravação adicional.
