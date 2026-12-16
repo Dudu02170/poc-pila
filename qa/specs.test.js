@@ -1521,3 +1521,70 @@ scenario('trocar corredor mantem filtros lista aberta flags legadas e foco mesmo
  assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),false);
  assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),false);
 });
+
+
+async function marketBrandFixture16(p,filtro='vendido',restricoes=['gluten','lactose','carne']){
+ const initial=await pendingRouteFixture(p),fixture={...initial,filtro,restricoes,abreBusca:true};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.open('/index.html#/mercado/rota');await p.element('#buscaMerc');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),fixture);return fixture;
+}
+const marketFoundIds16=p=>p.driver.executeScript('return [...document.querySelectorAll("#resBuscaMerc [data-addmerc]")].map(b=>b.dataset.addmerc)');
+scenario('busca de item esquecido encontra marca exibida sem acentos respeita restricoes e nao grava ao consultar',async p=>{
+ const before=await marketBrandFixture16(p),raw=await guestRaw(p);
+ const memory=await p.driver.executeScript('return structuredClone(S)'),progress=await p.text('#mercPegos'),value=await p.text('#mercValor');
+ assert.equal(await (await p.element('#buscaMerc')).getAccessibleName(),'Buscar produto ou marca para adicionar');
+ await monitorQuantityTotalWrites(p);
+ await p.driver.executeScript('window.__qaBrandGet=Storage.prototype.getItem;window.__qaBrandReads=0;Storage.prototype.getItem=function(key){if(this===localStorage){window.__qaBrandReads++;throw new DOMException("QA leitura","SecurityError")}return window.__qaBrandGet.call(this,key)}');
+ try{
+  for(const query of ['  UNIAO  ','União','UNIA\u0303O']){
+   await p.fill('#buscaMerc',query);assert.deepEqual(await marketFoundIds16(p),['acucar']);
+   await p.waitText('#resBuscaMerc','União refinado');await p.waitText('#resBuscaMerc','R$ 5,90');
+  }
+  await p.fill('#buscaMerc','  aCUCAR  ');assert.deepEqual(await marketFoundIds16(p),['acucar']);
+  await p.fill('#buscaMerc','PIÁ');assert.deepEqual(await marketFoundIds16(p),['leite_zl']);
+  await p.waitText('#resBuscaMerc','Piá Zero Lactose');
+  for(const query of ['Melitta','Pullman','Pantene']){
+   await p.fill('#buscaMerc',query);assert.deepEqual(await marketFoundIds16(p),[]);
+   await p.waitText('#resBuscaMerc','Nada com');
+  }
+  await p.fill('#buscaMerc','SEDA');assert.deepEqual(await marketFoundIds16(p),['shampoo']);await p.waitText('#resBuscaMerc','R$ 16,90');
+  await p.fill('#buscaMerc','x');assert.deepEqual(await marketFoundIds16(p),[]);assert.equal(await p.text('#resBuscaMerc'),'');
+  const literal='<img src=x onerror=alert(1)>';await p.fill('#buscaMerc',literal);
+  await p.waitText('#resBuscaMerc',literal);
+  assert.equal(await p.driver.executeScript('return document.querySelectorAll("#resBuscaMerc img").length'),0);
+  assert.equal(await p.driver.executeScript('return window.__qaBrandReads'),0);
+  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+  const current=await p.driver.executeScript('return structuredClone(S)');
+  assert.deepEqual(current,{...memory,buscaMerc:literal});
+ }finally{await p.driver.executeScript('Storage.prototype.getItem=window.__qaBrandGet');}
+ assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.equal(await p.text('#mercPegos'),progress);assert.equal(await p.text('#mercValor'),value);
+});
+scenario('marca escolhida no mercado permite adicionar item e recuperar falha de salvamento sem duplicar',async p=>{
+ const before=await marketBrandFixture16(p,'caro',[]),raw=await guestRaw(p);
+ const planned=await p.driver.executeScript('return total()'),value=await p.text('#mercValor');
+ await p.fill('#buscaMerc','Seda');assert.deepEqual(await marketFoundIds16(p),[]);
+ await p.fill('#buscaMerc','Pantene');assert.deepEqual(await marketFoundIds16(p),['shampoo']);
+ await p.waitText('#resBuscaMerc','Pantene Pro-V');await p.waitText('#resBuscaMerc','R$ 34,90');
+ await monitorQuantityTotalWrites(p);await failStateWrites(p);
+ await centeredClick(p,'#resBuscaMerc [data-addmerc="shampoo"]');
+ await p.waitText('#salvamentoAviso','Não foi possível salvar');
+ await p.waitText('#rotaTituloCorredor','Higiene');
+ const added={g:'shampoo',qtd:1,qtdPlena:1,protegido:false,trocado:null,eco:false,daReceita:false};
+ const expected={...before,cesta:[...before.cesta,added],corredorAtual:10,buscaMerc:'Pantene'};
+ const memory=await p.driver.executeScript('const {busca,...resto}=S;return structuredClone(resto)');
+ assert.deepEqual(memory,expected);assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.ok(Math.abs((await p.driver.executeScript('return total()'))-(planned+34.90))<1e-9);
+ assert.equal(await p.text('#mercValor'),value);
+ assert.deepEqual(await marketFoundIds16(p),[]);
+ await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await p.driver.navigate().refresh();await p.element('#buscaMerc');await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await (await p.element('#buscaMerc')).getAttribute('value'),'Pantene');
+ assert.deepEqual(await marketFoundIds16(p),[]);
+ assert.deepEqual(await visibleRouteIds(p),['shampoo']);
+ assert.equal(await p.text('#mercValor'),value);
+});

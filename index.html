@@ -2397,7 +2397,7 @@ function desenharRota(){
       <summary>Esqueci um item — buscar no mercado inteiro</summary>
       <div class="corpo">
         <input class="busca" id="buscaMerc" type="search" style="margin-top:14px"
-               placeholder="arroz, café, sabão…" aria-label="Buscar produto para adicionar">
+               placeholder="Buscar produto ou marca" aria-label="Buscar produto ou marca para adicionar" aria-controls="resBuscaMerc">
         <div id="resBuscaMerc"></div>
       </div>
     </details>
@@ -2613,8 +2613,11 @@ $("#v-rota").addEventListener("click", e => {
 function buscaNoMercado(termo){
   const t = normalizarBusca(termo), alvo = $("#resBuscaMerc");
   if (t.length < 2){ alvo.innerHTML = ""; return; }
-  const achados = D.grupos.filter(g => permitido(g.id) && !noCarrinho(g.id) &&
-    normalizarBusca(g.nome).includes(t)).slice(0, 8);
+  const achados = D.grupos.filter(g => {
+    if (!permitido(g.id) || noCarrinho(g.id)) return false;
+    const p = escolher(g.id, S.filtro);
+    return normalizarBusca(g.nome).includes(t) || normalizarBusca(p?.m || "").includes(t);
+  }).slice(0, 8);
   alvo.innerHTML = achados.length ? achados.map(g => {
     const p = escolher(g.id, S.filtro);
     return `<div class="item">
