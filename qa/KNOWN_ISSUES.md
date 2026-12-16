@@ -308,3 +308,6 @@ Limites: catálogo fictício e opção de marca do protótipo, sem estoque/dispo
 
 
 Correção de execução do teste novo: a expectativa de resultados vazios após termo com um caractere agora lê textContent do contêiner diretamente. O helper p.text exige isDisplayed e não é adequado a uma área vazia sem altura; a expectativa continua sendo texto vazio. Aplicação, testes anteriores e as demais asserções do cenário permanecem intactos. Conferir a nova execução integral do Actions antes de concluir a validação.
+
+
+Actions 49879684411: 117/119 aprovados; os 117 anteriores passaram, e os dois novos pararam na abertura da fixture (#buscaMerc oculto). O helper gravava a fixture e navegava para o mesmo endereço/fragmento já aberto, sem forçar carregarEstado. Alterado somente o helper novo para navigate().refresh(), como os testes existentes que substituem dados locais, preservando todas as expectativas e a aplicação. A segunda execução anterior a este ajuste também deve ser reportada conforme os logs; validação final exige nova suíte integral no SHA corrigido.

@@ -1526,7 +1526,7 @@ scenario('trocar corredor mantem filtros lista aberta flags legadas e foco mesmo
 async function marketBrandFixture16(p,filtro='vendido',restricoes=['gluten','lactose','carne']){
  const initial=await pendingRouteFixture(p),fixture={...initial,filtro,restricoes,abreBusca:true};
  await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
- await p.open('/index.html#/mercado/rota');await p.element('#buscaMerc');await afterDebounce(p);
+ await p.driver.navigate().refresh();await p.element('#buscaMerc');await afterDebounce(p);
  assert.deepEqual(await savedGuestBasket(p),fixture);return fixture;
 }
 const marketFoundIds16=p=>p.driver.executeScript('return [...document.querySelectorAll("#resBuscaMerc [data-addmerc]")].map(b=>b.dataset.addmerc)');
