@@ -1549,7 +1549,7 @@ scenario('busca de item esquecido encontra marca exibida sem acentos respeita re
    await p.waitText('#resBuscaMerc','Nada com');
   }
   await p.fill('#buscaMerc','SEDA');assert.deepEqual(await marketFoundIds16(p),['shampoo']);await p.waitText('#resBuscaMerc','R$ 16,90');
-  await p.fill('#buscaMerc','x');assert.deepEqual(await marketFoundIds16(p),[]);assert.equal(await p.text('#resBuscaMerc'),'');
+  await p.fill('#buscaMerc','x');assert.deepEqual(await marketFoundIds16(p),[]);assert.equal(await p.driver.executeScript('return document.getElementById("resBuscaMerc").textContent'),'');
   const literal='<img src=x onerror=alert(1)>';await p.fill('#buscaMerc',literal);
   await p.waitText('#resBuscaMerc',literal);
   assert.equal(await p.driver.executeScript('return document.querySelectorAll("#resBuscaMerc img").length'),0);
