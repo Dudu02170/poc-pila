@@ -1588,3 +1588,21 @@ scenario('marca escolhida no mercado permite adicionar item e recuperar falha de
  assert.deepEqual(await visibleRouteIds(p),['shampoo']);
  assert.equal(await p.text('#mercValor'),value);
 });
+
+
+scenario('adicionar pela busca com Enter transfere o foco ao produto na rota',async p=>{
+ const before=await marketBrandFixture16(p,'caro',[]);
+ await monitorQuantityTotalWrites(p);
+ await p.fill('#buscaMerc','Pantene');
+ const add=await p.element('#resBuscaMerc [data-addmerc="shampoo"]');
+ await add.sendKeys(Key.ENTER);
+ await p.waitText('#rotaTituloCorredor','Higiene');
+ assert.equal(await p.driver.executeScript('return document.activeElement.dataset.pega'),'shampoo');
+ assert.deepEqual(await visibleRouteIds(p),['shampoo']);
+ assert.equal(await (await p.element('#buscaMerc')).getAttribute('value'),'Pantene');
+ assert.deepEqual(await marketFoundIds16(p),[]);
+ await afterDebounce(p);
+ const expected={...before,corredorAtual:10,buscaMerc:'Pantene',cesta:[...before.cesta,{g:'shampoo',qtd:1,qtdPlena:1,protegido:false,trocado:null,eco:false,daReceita:false}]};
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+});

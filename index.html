@@ -2636,6 +2636,7 @@ $("#v-rota").addEventListener("click", e => {
   S.cesta.push({ g:gid, qtd:1, qtdPlena:1, protegido:false, trocado:null, eco:false, daReceita:false });
   S.corredorAtual = GRUPO[gid].corredor;
   salvar(); desenharRota();
+  focarMarcacaoRota("#itensCorredor", "data-pega", gid);
 });
 function atualizarMerc(){
   const pegos = noCarrinhoReal().length, tot = S.cesta.length;

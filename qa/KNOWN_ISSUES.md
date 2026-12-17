@@ -311,3 +311,8 @@ Correção de execução do teste novo: a expectativa de resultados vazios após
 
 
 Actions 49879684411: 117/119 aprovados; os 117 anteriores passaram, e os dois novos pararam na abertura da fixture (#buscaMerc oculto). O helper gravava a fixture e navegava para o mesmo endereço/fragmento já aberto, sem forçar carregarEstado. Alterado somente o helper novo para navigate().refresh(), como os testes existentes que substituem dados locais, preservando todas as expectativas e a aplicação. A segunda execução anterior a este ajuste também deve ser reportada conforme os logs; validação final exige nova suíte integral no SHA corrigido.
+
+
+## Foco após adicionar item esquecido (17/12/2026)
+
+Adicionar um produto redesenha a rota e remove o botão acionado. O foco segue para o produto recém-adicionado no corredor, permitindo continuar pelo teclado. O cenário Selenium verifica a adição com Enter, o foco, a busca preservada e a gravação única da lista.
