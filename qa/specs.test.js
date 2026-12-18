@@ -1606,3 +1606,26 @@ scenario('adicionar pela busca com Enter transfere o foco ao produto na rota',as
  assert.deepEqual(await savedGuestBasket(p),expected);
  assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
 });
+
+
+scenario('busca de item esquecido informa minimo e quantidade de resultados sem gravar',async p=>{
+ const before=await marketBrandFixture16(p,'caro',[]);
+ await monitorQuantityTotalWrites(p);
+ const input=await p.element('#buscaMerc');
+ assert.equal(await input.getAttribute('aria-describedby'),'buscaMercStatus');
+ assert.equal(await (await p.element('#buscaMercStatus')).getAttribute('role'),'status');
+ await p.waitText('#buscaMercStatus','Digite pelo menos 2 caracteres.');
+ await p.fill('#buscaMerc','Pantene');
+ await p.waitText('#buscaMercStatus','1 produto encontrado.');
+ assert.deepEqual(await marketFoundIds16(p),['shampoo']);
+ await p.fill('#buscaMerc','inexistente QA 867');
+ await p.waitText('#buscaMercStatus','0 produtos encontrados.');
+ assert.deepEqual(await marketFoundIds16(p),[]);
+ await p.fill('#buscaMerc','x');
+ await p.waitText('#buscaMercStatus','Digite pelo menos 2 caracteres.');
+ assert.deepEqual(await marketFoundIds16(p),[]);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'buscaMerc');
+ await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});

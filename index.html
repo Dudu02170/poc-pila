@@ -2397,7 +2397,8 @@ function desenharRota(){
       <summary>Esqueci um item — buscar no mercado inteiro</summary>
       <div class="corpo">
         <input class="busca" id="buscaMerc" type="search" style="margin-top:14px"
-               placeholder="Buscar produto ou marca" aria-label="Buscar produto ou marca para adicionar" aria-controls="resBuscaMerc">
+               placeholder="Buscar produto ou marca" aria-label="Buscar produto ou marca para adicionar" aria-controls="resBuscaMerc" aria-describedby="buscaMercStatus">
+        <p class="sub" id="buscaMercStatus" role="status">Digite pelo menos 2 caracteres.</p>
         <div id="resBuscaMerc"></div>
       </div>
     </details>
@@ -2611,13 +2612,21 @@ $("#v-rota").addEventListener("click", e => {
   }
 });
 function buscaNoMercado(termo){
-  const t = normalizarBusca(termo), alvo = $("#resBuscaMerc");
-  if (t.length < 2){ alvo.innerHTML = ""; return; }
-  const achados = D.grupos.filter(g => {
+  const t = normalizarBusca(termo), alvo = $("#resBuscaMerc"), status = $("#buscaMercStatus");
+  if (t.length < 2){
+    alvo.innerHTML = "";
+    status.textContent = "Digite pelo menos 2 caracteres.";
+    return;
+  }
+  const encontrados = D.grupos.filter(g => {
     if (!permitido(g.id) || noCarrinho(g.id)) return false;
     const p = escolher(g.id, S.filtro);
     return normalizarBusca(g.nome).includes(t) || normalizarBusca(p?.m || "").includes(t);
-  }).slice(0, 8);
+  });
+  const achados = encontrados.slice(0, 8);
+  if (encontrados.length > achados.length) status.textContent = `Mostrando ${achados.length} de ${encontrados.length} produtos encontrados.`;
+  else if (achados.length === 1) status.textContent = "1 produto encontrado.";
+  else status.textContent = `${achados.length} produtos encontrados.`;
   alvo.innerHTML = achados.length ? achados.map(g => {
     const p = escolher(g.id, S.filtro);
     return `<div class="item">

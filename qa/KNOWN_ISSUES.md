@@ -316,3 +316,8 @@ Actions 49879684411: 117/119 aprovados; os 117 anteriores passaram, e os dois no
 ## Foco após adicionar item esquecido (17/12/2026)
 
 Adicionar um produto redesenha a rota e remove o botão acionado. O foco segue para o produto recém-adicionado no corredor, permitindo continuar pelo teclado. O cenário Selenium verifica a adição com Enter, o foco, a busca preservada e a gravação única da lista.
+
+
+## Resumo acessível da busca de itens esquecidos (18/12/2026)
+
+A busca informa o mínimo de caracteres e a quantidade de resultados disponíveis. Quando encontra mais de oito, mostra a quantidade total junto do limite exibido. A consulta mantém as regras de marca, restrições, exclusão de produtos da cesta e persistência. A regressão reúne uso do teclado, resumo e ausência de gravações.
