@@ -321,3 +321,8 @@ Adicionar um produto redesenha a rota e remove o botão acionado. O foco segue p
 ## Resumo acessível da busca de itens esquecidos (18/12/2026)
 
 A busca informa o mínimo de caracteres e a quantidade de resultados disponíveis. Quando encontra mais de oito, mostra a quantidade total junto do limite exibido. A consulta mantém as regras de marca, restrições, exclusão de produtos da cesta e persistência. A regressão reúne uso do teclado, resumo e ausência de gravações.
+
+
+## Limpar a busca de itens esquecidos (19/12/2026)
+
+O novo botão limpa somente a consulta de itens esquecidos, restaura a orientação de busca e devolve foco ao campo. Fica desativado com o campo vazio. Consultar e limpar mantêm cesta, subtotal e armazenamento.

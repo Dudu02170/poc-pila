@@ -2398,6 +2398,7 @@ function desenharRota(){
       <div class="corpo">
         <input class="busca" id="buscaMerc" type="search" style="margin-top:14px"
                placeholder="Buscar produto ou marca" aria-label="Buscar produto ou marca para adicionar" aria-controls="resBuscaMerc" aria-describedby="buscaMercStatus">
+        <button class="btn" id="mercLimparBusca" type="button" aria-controls="buscaMerc resBuscaMerc" disabled>Limpar busca de itens esquecidos</button>
         <p class="sub" id="buscaMercStatus" role="status">Digite pelo menos 2 caracteres.</p>
         <div id="resBuscaMerc"></div>
       </div>
@@ -2444,9 +2445,19 @@ function desenharRota(){
   });
   $("#dobraBusca").addEventListener("toggle", e => { S.abreBusca = e.target.open; salvar(); });
   $("#dobraLista").addEventListener("toggle", e => { S.abreLista = e.target.open; salvar(); });
-  const bm = $("#buscaMerc");
-  bm.addEventListener("input", e => { S.buscaMerc = e.target.value; buscaNoMercado(e.target.value); });
-  if (S.buscaMerc){ bm.value = S.buscaMerc; buscaNoMercado(S.buscaMerc); }
+  const bm = $("#buscaMerc"), limparBuscaMerc = $("#mercLimparBusca");
+  const atualizarBuscaMerc = () => {
+    S.buscaMerc = bm.value;
+    limparBuscaMerc.disabled = !bm.value;
+    buscaNoMercado(bm.value);
+  };
+  bm.addEventListener("input", atualizarBuscaMerc);
+  limparBuscaMerc.addEventListener("click", () => {
+    bm.value = "";
+    atualizarBuscaMerc();
+    bm.focus();
+  });
+  if (S.buscaMerc){ bm.value = S.buscaMerc; atualizarBuscaMerc(); }
 
   $("#rotaSoPendentes").addEventListener("change", e => {
     somentePendentesRota = e.target.checked; aplicarFiltroRota();

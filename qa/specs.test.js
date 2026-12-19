@@ -1629,3 +1629,29 @@ scenario('busca de item esquecido informa minimo e quantidade de resultados sem 
  assert.deepEqual(await savedGuestBasket(p),before);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+
+scenario('limpar busca de itens esquecidos por teclado preserva a cesta e devolve foco',async p=>{
+ const before=await marketBrandFixture16(p,'caro',[]);
+ const visible=await visibleRouteIds(p),total=await p.text('#mercValor');
+ await monitorQuantityTotalWrites(p);
+ const button=await p.element('#mercLimparBusca');
+ assert.equal(await button.isEnabled(),false);
+ await p.fill('#buscaMerc','Pantene');
+ assert.equal(await button.isEnabled(),true);
+ assert.deepEqual(await marketFoundIds16(p),['shampoo']);
+ await button.sendKeys(Key.ENTER);
+ const input=await p.element('#buscaMerc');
+ assert.equal(await input.getAttribute('value'),'');
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'buscaMerc');
+ assert.equal(await button.isEnabled(),false);
+ assert.deepEqual(await marketFoundIds16(p),[]);
+ await p.waitText('#buscaMercStatus','Digite pelo menos 2 caracteres.');
+ await p.fill('#buscaMerc','Pantene');
+ assert.deepEqual(await marketFoundIds16(p),['shampoo']);
+ assert.deepEqual(await visibleRouteIds(p),visible);
+ assert.equal(await p.text('#mercValor'),total);
+ await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});
