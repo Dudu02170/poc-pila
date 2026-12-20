@@ -2443,8 +2443,8 @@ function desenharRota(){
     const b = e.target.closest("[data-corr]"); if (!b) return;
     S.corredorAtual = +b.dataset.corr; salvar(); desenharRota(); $("#rotaTituloCorredor").focus();
   });
-  $("#dobraBusca").addEventListener("toggle", e => { S.abreBusca = e.target.open; salvar(); });
-  $("#dobraLista").addEventListener("toggle", e => { S.abreLista = e.target.open; salvar(); });
+  $("#dobraBusca").addEventListener("toggle", e => atualizarPainelRota("abreBusca", e.target.open));
+  $("#dobraLista").addEventListener("toggle", e => atualizarPainelRota("abreLista", e.target.open));
   const bm = $("#buscaMerc"), limparBuscaMerc = $("#mercLimparBusca");
   const atualizarBuscaMerc = () => {
     S.buscaMerc = bm.value;
@@ -2481,6 +2481,12 @@ function desenharRota(){
   aplicarFiltroRota();
   atualizarBarra();   /* mantém a barra de baixo e o topo do mercado em sincronia */
   if (rolagem) window.scrollTo(0, rolagem);
+}
+function atualizarPainelRota(campo, aberto){
+  // Recriar um painel aberto também dispara toggle, sem mudar a preferência.
+  if (S[campo] === aberto) return;
+  S[campo] = aberto;
+  salvar();
 }
 function limparMarcacoesCorredor(n){
   const marcados = S.cesta.filter(i => GRUPO[i.g].corredor === n && estadoItem(i) !== "aberto");

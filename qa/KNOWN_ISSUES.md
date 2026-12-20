@@ -326,3 +326,8 @@ A busca informa o mínimo de caracteres e a quantidade de resultados disponívei
 ## Limpar a busca de itens esquecidos (19/12/2026)
 
 O novo botão limpa somente a consulta de itens esquecidos, restaura a orientação de busca e devolve foco ao campo. Fica desativado com o campo vazio. Consultar e limpar mantêm cesta, subtotal e armazenamento.
+
+
+## Gravação ao recriar os painéis da rota (20/12/2026)
+
+Quando a rota recria Busca e Lista inteira já abertos, o navegador emite toggle. O aplicativo agora salva somente se o estado de abertura mudar. O cenário Selenium retorna à rota com ambos abertos, verifica zero gravações na reconstrução e confirma a persistência ao fechar cada painel pelo teclado.

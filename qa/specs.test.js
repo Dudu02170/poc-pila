@@ -1655,3 +1655,31 @@ scenario('limpar busca de itens esquecidos por teclado preserva a cesta e devolv
  assert.deepEqual(await savedGuestBasket(p),before);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+
+scenario('restaurar paineis abertos da rota nao grava e alternar pelo teclado persiste',async p=>{
+ const before=await marketBrandFixture16(p,'caro',[]);
+ await (await p.element('#dobraLista > summary')).sendKeys(Key.ENTER);
+ const bothOpen={...before,abreLista:true};
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);
+ await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),bothOpen);
+ await monitorQuantityTotalWrites(p);
+
+ await p.driver.executeScript('location.hash="#/onde"');
+ await p.element('#v-onde.ativa');
+ await p.driver.executeScript('location.hash="#/mercado/rota"');
+ await p.element('#v-rota.ativa #dobraBusca[open] #buscaMerc');
+ await p.element('#v-rota.ativa #dobraLista[open] #listaBusca');
+ await afterDebounce(p);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ assert.deepEqual(await savedGuestBasket(p),bothOpen);
+
+ await (await p.element('#dobraBusca > summary')).sendKeys(Key.ENTER);
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreBusca===false,5000);
+ assert.deepEqual(await savedGuestBasket(p),{...bothOpen,abreBusca:false});
+ await (await p.element('#dobraLista > summary')).sendKeys(Key.ENTER);
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===false,5000);
+ assert.deepEqual(await savedGuestBasket(p),{...bothOpen,abreBusca:false,abreLista:false});
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),2);
+});
