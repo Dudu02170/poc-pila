@@ -1683,3 +1683,29 @@ scenario('restaurar paineis abertos da rota nao grava e alternar pelo teclado pe
  assert.deepEqual(await savedGuestBasket(p),{...bothOpen,abreBusca:false,abreLista:false});
  assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),2);
 });
+
+
+scenario('subtotal estimado da lista inteira acompanha o recorte sem alterar a cesta',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),planned=await p.text('#bTotal'),progress=await p.text('#mercPegos');
+ await monitorQuantityTotalWrites(p);
+ await p.waitText('#listaSubtotalRecorte','Subtotal estimado do recorte: R$ 47,00');
+ await p.fill('#listaBusca','Batata');
+ await p.waitText('#listaSubtotalRecorte','Subtotal estimado do recorte: R$ 5,80');
+ await centeredClick(p,'#listaSoFaltantes');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['batata']);
+ const subtotal=(await p.text('#listaSubtotalRecorte')).split(': ')[1];
+ assert.equal(subtotal,'R$ 5,80');
+ assert.ok((await downloadedSlice14(p)).includes('Subtotal do recorte: '+subtotal));
+ await p.fill('#listaBusca','Café');
+ await p.waitText('#listaSubtotalRecorte','Subtotal estimado do recorte: R$ 0,00');
+ await centeredClick(p,'#listaLimparBusca');
+ await p.waitText('#listaSubtotalRecorte','Subtotal estimado do recorte: R$ 5,80');
+ await centeredClick(p,'#listaSoFaltantes');
+ await p.waitText('#listaSubtotalRecorte','Subtotal estimado do recorte: R$ 47,00');
+ assert.equal(await p.text('#bTotal'),planned);assert.equal(await p.text('#mercPegos'),progress);
+ await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});

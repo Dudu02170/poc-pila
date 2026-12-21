@@ -2412,6 +2412,7 @@ function desenharRota(){
         <label class="lembrar"><input type="checkbox" id="listaSoFaltantes"${somenteFaltantesLista ? " checked" : ""}
           aria-controls="listaToda" aria-describedby="listaFiltroTexto"> Somente não encontrados na lista inteira</label>
         <p class="sub" id="listaFiltroTexto" role="status"></p>
+        <p class="sub" id="listaSubtotalRecorte" role="status"></p>
         <button class="btn btn-v" id="listaBaixarTxt" type="button" aria-describedby="listaRecorteAjuda">Baixar recorte visível (.txt)</button>
         <p class="sub" id="listaRecorteAjuda">Copia apenas os produtos desta consulta, com situação e subtotal. É um recorte da lista inteira; não confirma compra ou pagamento.</p>
         <p class="sub" id="listaRecorteTexto" role="status" aria-live="polite"></p>
@@ -2514,6 +2515,9 @@ function itensRecorteLista(){
   return S.cesta.filter(i => (!somenteFaltantesLista || estadoItem(i) === "faltou") &&
     (!busca || normalizarBusca(GRUPO[i.g].nome).includes(busca) || normalizarBusca(produtoDe(i).m).includes(busca)));
 }
+function subtotalRecorteLista(itens){
+  return real(itens.reduce((s,i) => s + subtotal(i), 0));
+}
 function textoRecorteLista(itens){
   const linhas = ["PILA — Recorte da lista de compras", `Produtos no recorte: ${itens.length} de ${S.cesta.length}`,
     `Busca por nome ou marca: ${normalizarBusca(buscaListaToda) ? "ativa" : "sem busca"}`,
@@ -2528,7 +2532,7 @@ function textoRecorteLista(itens){
       linhas.push(`- ${g.nome} | ${String(i.qtd).replace(".", ",")} ${g.un} | ${p.m} | ${real(subtotal(i))} | ${situacao}`);
     });
   });
-  linhas.push("", `Subtotal do recorte: ${real(itens.reduce((s,i) => s + subtotal(i), 0))}`,
+  linhas.push("", `Subtotal do recorte: ${subtotalRecorteLista(itens)}`,
     "Valores do catálogo fictício. Não confirma preço ou pagamento.");
   return linhas.join("\n") + "\n";
 }
@@ -2551,7 +2555,9 @@ function baixarRecorteLista(){
 }
 function aplicarFiltroListaToda(){
   const busca = normalizarBusca(buscaListaToda);
-  const selecionados = new Set(itensRecorteLista().map(i => i.g));
+  const recorte = itensRecorteLista();
+  const selecionados = new Set(recorte.map(i => i.g));
+  $("#listaSubtotalRecorte").textContent = "Subtotal estimado do recorte: " + subtotalRecorteLista(recorte);
   let faltantes = 0, visiveis = 0;
   $$("#listaToda > .corredor").forEach(corredor => {
     let visiveisCorredor = 0;
