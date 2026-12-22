@@ -2414,6 +2414,7 @@ function desenharRota(){
         <p class="sub" id="listaFiltroTexto" role="status"></p>
         <p class="sub" id="listaSubtotalRecorte" role="status"></p>
         <button class="btn btn-v" id="listaBaixarTxt" type="button" aria-describedby="listaRecorteAjuda">Baixar recorte visível (.txt)</button>
+        <button class="btn" id="listaCopiarTxt" type="button" aria-describedby="listaRecorteAjuda">Copiar recorte visível</button>
         <p class="sub" id="listaRecorteAjuda">Copia apenas os produtos desta consulta, com situação e subtotal. É um recorte da lista inteira; não confirma compra ou pagamento.</p>
         <p class="sub" id="listaRecorteTexto" role="status" aria-live="polite"></p>
         <div id="listaToda"></div>
@@ -2478,6 +2479,7 @@ function desenharRota(){
     somenteFaltantesLista = e.target.checked; aplicarFiltroListaToda();
   });
   $("#listaBaixarTxt").addEventListener("click", baixarRecorteLista);
+  $("#listaCopiarTxt").addEventListener("click", copiarRecorteLista);
   aplicarFiltroListaToda();
   aplicarFiltroRota();
   atualizarBarra();   /* mantém a barra de baixo e o topo do mercado em sincronia */
@@ -2553,6 +2555,20 @@ function baixarRecorteLista(){
     texto.textContent = "Não foi possível baixar o recorte. Tente novamente; os dados não foram alterados.";
   }
 }
+async function copiarRecorteLista(){
+  if (!USUARIO) return;
+  const itens = itensRecorteLista();
+  if (!itens.length) return;
+  const status = $("#listaRecorteTexto"), texto = textoRecorteLista(itens);
+  let mensagem;
+  try {
+    await navigator.clipboard.writeText(texto);
+    mensagem = "Recorte copiado.";
+  } catch {
+    mensagem = "Não foi possível copiar o recorte. Use Baixar recorte visível (.txt).";
+  }
+  if (status.isConnected && textoRecorteLista(itensRecorteLista()) === texto) status.textContent = mensagem;
+}
 function aplicarFiltroListaToda(){
   const busca = normalizarBusca(buscaListaToda);
   const recorte = itensRecorteLista();
@@ -2571,6 +2587,7 @@ function aplicarFiltroListaToda(){
     corredor.hidden = !visiveisCorredor;
   });
   $("#listaBaixarTxt").disabled = !visiveis;
+  $("#listaCopiarTxt").disabled = !visiveis;
   $("#listaRecorteTexto").textContent = "";
   $("#listaFiltroTexto").textContent = busca
     ? visiveis ? `${visiveis} de ${S.cesta.length} produtos nesta busca${somenteFaltantesLista ? " (somente não encontrados)" : ""}.`

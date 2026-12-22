@@ -1709,3 +1709,25 @@ scenario('subtotal estimado da lista inteira acompanha o recorte sem alterar a c
  assert.deepEqual(await savedGuestBasket(p),before);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+
+scenario('copia o mesmo recorte do TXT e oferece download se clipboard falhar',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),total=await p.text('#bTotal');
+ await monitorQuantityTotalWrites(p);
+ await p.fill('#listaBusca','Batata');await centeredClick(p,'#listaSoFaltantes');
+ await p.driver.executeScript('window.__qaSliceClipboard=[];Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:async text=>{if(window.__qaSliceClipboardDenied)throw new Error("QA");window.__qaSliceClipboard.push(text);}}});');
+ const button=await p.element('#listaCopiarTxt');
+ await button.sendKeys(Key.ENTER);await p.waitText('#listaRecorteTexto','Recorte copiado.');
+ assert.equal(await p.driver.executeScript('return window.__qaSliceClipboard[0]'),await downloadedSlice14(p));
+ await p.driver.executeScript('window.__qaSliceClipboardDenied=true');
+ await centeredClick(p,'#listaCopiarTxt');await p.waitText('#listaRecorteTexto','Use Baixar recorte visível (.txt).');
+ assert.equal(await (await p.element('#listaBaixarTxt')).isEnabled(),true);
+ await p.fill('#listaBusca','Café');
+ assert.equal(await button.isEnabled(),false);
+ assert.equal(await p.driver.executeScript('return window.__qaSliceClipboard.length'),1);
+ assert.equal(await p.text('#bTotal'),total);
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});
