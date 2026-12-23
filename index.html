@@ -2555,10 +2555,12 @@ function baixarRecorteLista(){
     texto.textContent = "Não foi possível baixar o recorte. Tente novamente; os dados não foram alterados.";
   }
 }
+let revisaoCopiaRecorte = 0;
 async function copiarRecorteLista(){
   if (!USUARIO) return;
   const itens = itensRecorteLista();
   if (!itens.length) return;
+  const revisao = ++revisaoCopiaRecorte;
   const status = $("#listaRecorteTexto"), texto = textoRecorteLista(itens);
   let mensagem;
   try {
@@ -2567,9 +2569,10 @@ async function copiarRecorteLista(){
   } catch {
     mensagem = "Não foi possível copiar o recorte. Use Baixar recorte visível (.txt).";
   }
-  if (status.isConnected && textoRecorteLista(itensRecorteLista()) === texto) status.textContent = mensagem;
+  if (revisao === revisaoCopiaRecorte && status.isConnected && textoRecorteLista(itensRecorteLista()) === texto) status.textContent = mensagem;
 }
 function aplicarFiltroListaToda(){
+  revisaoCopiaRecorte++;
   const busca = normalizarBusca(buscaListaToda);
   const recorte = itensRecorteLista();
   const selecionados = new Set(recorte.map(i => i.g));

@@ -1731,3 +1731,22 @@ scenario('copia o mesmo recorte do TXT e oferece download se clipboard falhar',a
  await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+scenario('conclusao antiga de clipboard nao substitui o resultado da tentativa mais recente',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p);await monitorQuantityTotalWrites(p);
+ await p.fill('#listaBusca','Batata');
+ await p.driver.executeScript('window.__qaClipboardQueue=[];Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:text=>new Promise((resolve,reject)=>window.__qaClipboardQueue.push({text,resolve,reject}))}});');
+ await centeredClick(p,'#listaCopiarTxt');
+ await p.driver.wait(()=>p.driver.executeScript('return window.__qaClipboardQueue.length===1'),5000);
+ await centeredClick(p,'#listaCopiarTxt');
+ await p.driver.wait(()=>p.driver.executeScript('return window.__qaClipboardQueue.length===2'),5000);
+ assert.equal(await p.driver.executeScript('return window.__qaClipboardQueue[0].text===window.__qaClipboardQueue[1].text'),true);
+ await p.driver.executeScript('window.__qaClipboardQueue[1].resolve()');
+ await p.waitText('#listaRecorteTexto','Recorte copiado.');
+ await p.driver.executeAsyncScript('const done=arguments[arguments.length-1];window.__qaClipboardQueue[0].reject(new Error("QA tentativa anterior"));setTimeout(()=>done(true),0)');
+ assert.equal(await p.text('#listaRecorteTexto'),'Recorte copiado.');
+ assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});
