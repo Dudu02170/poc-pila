@@ -2427,7 +2427,7 @@ function desenharRota(){
     <section class="corredor" style="margin-top:12px">
       <header><div class="numero">${c}</div><div><h3>${CORR[c].nome}</h3></div>
         <div class="mini">${porC[c].filter(i => i.pego).length}/${porC[c].length} pegos</div></header>
-      ${porC[c].map(i => linhaPegar(i)).join("")}
+      ${porC[c].map(i => linhaPegar(i, true)).join("")}
     </section>`).join("");
 
   $("#limparMarcacoesCorredor").addEventListener("click", () => limparMarcacoesCorredor(n));
@@ -2600,7 +2600,7 @@ function aplicarFiltroListaToda(){
     : faltantes ? `${faltantes} ${faltantes === 1 ? "produto não encontrado." : "produtos não encontrados."}`
     : "Nenhum produto marcado como não encontrado. Desative o filtro para ver a lista inteira.";
 }
-function linhaPegar(i){
+function linhaPegar(i, listaInteira = false){
   const p = produtoDe(i), g = GRUPO[i.g], est = estadoItem(i);
   const marca = est === "pego" ? "✓" : (est === "faltou" ? "✕" : "");
   return `<div class="pegar-linha" data-rota-estado="${est}">
@@ -2621,6 +2621,8 @@ function linhaPegar(i){
     <button class="acao-item" data-faltou="${i.g}"
       aria-label="${est === "faltou" ? "Desmarcar" : "Marcar como não encontrado"}: ${esc(g.nome)}"
       title="Não achei">${est === "faltou" ? "↺" : "✕"}</button>
+    ${listaInteira ? `<button type="button" class="acao-item" data-remover-lista="${i.g}"
+      aria-label="Remover ${esc(g.nome)} da lista" title="Remover da lista">🗑</button>` : ""}
   </div>`;
 }
 function focarMarcacaoRota(origem, atributo, gid){
@@ -2629,6 +2631,20 @@ function focarMarcacaoRota(origem, atributo, gid){
   else $(origem === "#listaToda" ? "#listaSoFaltantes" : "#rotaSoPendentes")?.focus();
 }
 $("#v-rota").addEventListener("click", e => {
+  const remover = e.target.closest("[data-remover-lista]");
+  if (remover){
+    if (!remover.closest("#listaToda")) return;
+    const item = noCarrinho(remover.dataset.removerLista);
+    if (!item || !confirm(`Remover ${GRUPO[item.g].nome} da lista? Os demais produtos e suas marcações serão mantidos.`)) return;
+    S.cesta = S.cesta.filter(i => i.g !== item.g);
+    salvar(); desenharRota();
+    if (S.cesta.length) $("#listaBusca")?.focus();
+    else {
+      atualizarBarra();
+      $("#rotaCorpo button")?.focus();
+    }
+    return;
+  }
   const editar = e.target.closest("[data-qtd-merc]");
   if (editar){
     const item = noCarrinho(editar.dataset.qtdMerc);

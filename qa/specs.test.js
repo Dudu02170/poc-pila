@@ -1750,3 +1750,76 @@ scenario('conclusao antiga de clipboard nao substitui o resultado da tentativa m
  assert.deepEqual(await savedGuestBasket(p),before);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+scenario('remover da lista inteira exige confirmacao mantem filtros e preserva outros produtos',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ await p.fill('#listaBusca','Batata');await centeredClick(p,'#listaSoFaltantes');
+ const before=await savedGuestBasket(p),raw=await guestRaw(p),total=await p.text('#mercValor');
+ await monitorQuantityTotalWrites(p);
+ assert.equal(await p.driver.executeScript('return document.querySelectorAll("#itensCorredor [data-remover-lista]").length'),0);
+ const button=await p.element('#listaToda [data-remover-lista="batata"]');
+ assert.equal(await button.getAttribute('aria-label'),'Remover Batata da lista');
+ await button.sendKeys(Key.ENTER);
+ const cancel=await p.driver.wait(until.alertIsPresent(),10000);assert.match(await cancel.getText(),/Remover Batata da lista/);await cancel.dismiss();
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['batata']);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await centeredClick(p,'#listaToda [data-remover-lista="batata"]');await p.alert(/Remover Batata da lista/);
+ const expected={...before,cesta:before.cesta.filter(i=>i.g!=='batata')};
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.length===3,5000);
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),[]);
+ assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'Batata');
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),true);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'listaBusca');
+ assert.equal(await (await p.element('#listaBaixarTxt')).isEnabled(),false);
+ await p.waitText('#listaSubtotalRecorte','R$ 0,00');
+ assert.ok((await p.text('#mercValor')).startsWith(total.split(' · ')[0]));
+ await p.waitText('#mercPegos','1 de 3 itens');
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await p.driver.navigate().refresh();await p.element('#v-rota.ativa');
+ assert.deepEqual((await savedGuestBasket(p)).cesta,expected.cesta);
+});
+
+scenario('remocao recalcula corredor e lista vazia sem manter totais ou acoes antigas',async p=>{
+ await pendingRouteFixture(p);const initial=await savedGuestBasket(p);
+ const fixture={...initial,abreLista:true,cesta:initial.cesta.filter(i=>['banana','cafe'].includes(i.g)).map(i=>i.g==='cafe'?{...i,pego:true}:i)};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.driver.navigate().refresh();await p.element('#v-rota.ativa #listaBusca');await afterDebounce(p);
+ const before=await savedGuestBasket(p);await monitorQuantityTotalWrites(p);
+ await centeredClick(p,'#listaToda [data-remover-lista="banana"]');await p.alert(/Remover Banana/);
+ await p.waitText('#rotaTituloCorredor','Mercearia doce');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.length===1,5000);
+ const one={...before,corredorAtual:6,cesta:before.cesta.filter(i=>i.g==='cafe')};
+ assert.deepEqual(await savedGuestBasket(p),one);assert.deepEqual(await visibleRouteIds(p),['cafe']);
+ await p.waitText('#mercPegos','1 de 1 itens');assert.notEqual(await p.text('#bTotal'),'R$ 0,00');
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'listaBusca');
+ await centeredClick(p,'#listaToda [data-remover-lista="cafe"]');await p.alert(/Remover Café/);
+ await p.waitText('#rotaCorpo','Sua lista está vazia.');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.length===0,5000);
+ assert.deepEqual(await savedGuestBasket(p),{...one,cesta:[]});
+ await p.waitText('#mercPegos','0 de 0 itens');await p.waitText('#mercValor','R$ 0,00');await p.waitText('#bTotal','R$ 0,00');
+ assert.equal(await p.driver.executeScript('return document.activeElement.getAttribute("data-rota")'),'#/casa/plano');
+ assert.equal(await p.driver.executeScript('return document.querySelectorAll("#rotaCorpo [data-remover-lista],#rotaCorpo [data-pega]").length'),0);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),2);
+});
+
+scenario('remocao com falha de gravacao preserva lista salva e permite retry sem duplicar',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);await monitorQuantityTotalWrites(p);
+ await failStateWrites(p);
+ await centeredClick(p,'#listaToda [data-remover-lista="tomate"]');await p.alert(/Remover Tomate/);
+ await p.waitText('#salvamentoAviso','Não foi possível salvar');
+ assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['banana','batata','cafe']);
+ await p.waitText('#mercPegos','0 de 3 itens');await p.waitText('#mercValor','R$ 0,00');
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'listaBusca');
+ await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
+ const expected={...before,cesta:before.cesta.filter(i=>i.g!=='tomate')};
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await p.driver.navigate().refresh();await p.element('#v-rota.ativa');
+ assert.deepEqual((await savedGuestBasket(p)).cesta,expected.cesta);
+});

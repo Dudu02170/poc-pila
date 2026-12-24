@@ -331,3 +331,9 @@ O novo botão limpa somente a consulta de itens esquecidos, restaura a orientaç
 ## Gravação ao recriar os painéis da rota (20/12/2026)
 
 Quando a rota recria Busca e Lista inteira já abertos, o navegador emite toggle. O aplicativo agora salva somente se o estado de abertura mudar. O cenário Selenium retorna à rota com ambos abertos, verifica zero gravações na reconstrução e confirma a persistência ao fechar cada painel pelo teclado.
+
+
+## Remover produto na lista inteira — 24/12/2026
+Em Ver a lista inteira, cada produto oferece Remover da lista com confirmação. Cancelar preserva a compra. Confirmar retira somente esse produto, mantém os filtros e atributos dos demais, recalcula corredor/contagens/totais e usa o salvamento existente. O foco volta à busca; ao remover o último produto, a rota mostra lista vazia com foco em Montar em casa e totais zerados. Não é a marcação Não achei.
+
+Aceitação: três Selenium novos cobrem cancelamento/teclado, filtro de não encontrados e busca, uma gravação por ação, preservação dos demais produtos, troca de corredor, último item, falha de gravação/retry e recarga. Falha mantém a edição em memória e a lista salva anterior, conforme o fluxo existente. UI/Storage reais no Chrome isolado, catálogo fictício e falha de quota injetada; sem integração de PDV/pagamento, backend Java ou exclusão mútua entre abas. Conferir Actions/logs no PR #2. Sem dependência nova, dados reais ou envio externo.
