@@ -1872,6 +1872,7 @@ scenario('remocao em lote com falha preserva lista salva e retry esvazia com uma
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
  await restoreStateWrites(p);await p.click('#salvarNovamente');await savedNoticeHidden(p);
  assert.deepEqual(await savedGuestBasket(p),{...before,cesta:[]});assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
- await p.driver.navigate().refresh();await p.element('#v-rota.ativa');await p.waitText('#rotaCorpo','Sua lista está vazia.');
+ await p.driver.navigate().refresh();await p.element('#v-plano.ativa');
+ assert.equal(await p.driver.executeScript('return location.hash'),'#/casa/plano');
  assert.deepEqual((await savedGuestBasket(p)).cesta,[]);
 });
