@@ -337,3 +337,14 @@ Quando a rota recria Busca e Lista inteira já abertos, o navegador emite toggle
 Em Ver a lista inteira, cada produto oferece Remover da lista com confirmação. Cancelar preserva a compra. Confirmar retira somente esse produto, mantém os filtros e atributos dos demais, recalcula corredor/contagens/totais e usa o salvamento existente. O foco volta à busca; ao remover o último produto, a rota mostra lista vazia com foco em Montar em casa e totais zerados. Não é a marcação Não achei.
 
 Aceitação: três Selenium novos cobrem cancelamento/teclado, filtro de não encontrados e busca, uma gravação por ação, preservação dos demais produtos, troca de corredor, último item, falha de gravação/retry e recarga. Falha mantém a edição em memória e a lista salva anterior, conforme o fluxo existente. UI/Storage reais no Chrome isolado, catálogo fictício e falha de quota injetada; sem integração de PDV/pagamento, backend Java ou exclusão mútua entre abas. Conferir Actions/logs no PR #2. Sem dependência nova, dados reais ou envio externo.
+
+
+## Remover não encontrados visíveis da lista inteira — 25/12/2026
+
+Nova ação remove, após confirmação, somente produtos com estado não encontrado no recorte atual por nome/marca e filtro. Não depende do filtro de pendentes do corredor. Pego tem prioridade sobre faltou em marcações legadas sobrepostas; produtos ocultos pela busca, pegos e pendentes permanecem com quantidades/atributos intactos. Sem alvos, fica desabilitada e o handler não confirma nem grava. Cancelar preserva a lista.
+
+Confirmar usa uma única chamada do salvamento existente, recalcula corredores/totais e mantém busca/filtros. Foco retorna à busca ou a Montar em casa ao esvaziar. Remoção individual compartilha a conclusão sem mudar seu contrato. Falha deixa a edição em memória e a lista salva anterior; retry grava o estado atual sem repetir a remoção.
+
+Aceitação: dois Selenium novos, 131 previstos com os 129 anteriores e asserções preservados, cobrem teclado/cancelamento, recorte, filtros independentes, prioridade legada, duas remoções confirmadas, preservação integral dos demais dados, recarga, lista vazia e falha/retry com contagem de escritas. Sintaxe aprovada; handler real com DOM mínimo validou interseção/cancelamento/vazio/último item, sem constituir navegador. Conferir regressão integral e logs no Actions/PR #2.
+
+Limites: catálogo fictício, UI/Storage reais no Chrome e falha de escrita injetada no negativo; sem backend Java, autenticação/PDV/pagamento reais, concorrência multiescritor, migração ou envio externo. Branch fix/persistencia-ao-sair para qa/test-automation, dependente do PR #1 aberto e fora da main.

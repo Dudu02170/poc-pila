@@ -2413,6 +2413,8 @@ function desenharRota(){
           aria-controls="listaToda" aria-describedby="listaFiltroTexto"> Somente não encontrados na lista inteira</label>
         <p class="sub" id="listaFiltroTexto" role="status"></p>
         <p class="sub" id="listaSubtotalRecorte" role="status"></p>
+        <button class="btn btn-n" id="listaRemoverFaltantes" type="button" aria-describedby="listaRemocaoAjuda">Remover não encontrados visíveis</button>
+        <p class="sub" id="listaRemocaoAjuda">Remove, após confirmação, somente os não encontrados desta busca. Os demais produtos e suas marcações serão mantidos.</p>
         <button class="btn btn-v" id="listaBaixarTxt" type="button" aria-describedby="listaRecorteAjuda">Baixar recorte visível (.txt)</button>
         <button class="btn" id="listaCopiarTxt" type="button" aria-describedby="listaRecorteAjuda">Copiar recorte visível</button>
         <p class="sub" id="listaRecorteAjuda">Copia apenas os produtos desta consulta, com situação e subtotal. É um recorte da lista inteira; não confirma compra ou pagamento.</p>
@@ -2589,6 +2591,7 @@ function aplicarFiltroListaToda(){
     visiveis += visiveisCorredor;
     corredor.hidden = !visiveisCorredor;
   });
+  $("#listaRemoverFaltantes").disabled = !recorte.some(i => estadoItem(i) === "faltou");
   $("#listaBaixarTxt").disabled = !visiveis;
   $("#listaCopiarTxt").disabled = !visiveis;
   $("#listaRecorteTexto").textContent = "";
@@ -2630,19 +2633,30 @@ function focarMarcacaoRota(origem, atributo, gid){
   if (botao && !botao.closest("[hidden]")) botao.focus();
   else $(origem === "#listaToda" ? "#listaSoFaltantes" : "#rotaSoPendentes")?.focus();
 }
+function concluirRemocaoLista(gids){
+  const ids = new Set(gids);
+  if (!ids.size) return;
+  S.cesta = S.cesta.filter(i => !ids.has(i.g));
+  salvar(); desenharRota();
+  if (S.cesta.length) $("#listaBusca")?.focus();
+  else {
+    atualizarBarra();
+    $("#rotaCorpo button")?.focus();
+  }
+}
 $("#v-rota").addEventListener("click", e => {
+  if (e.target.closest("#listaRemoverFaltantes")){
+    const itens = itensRecorteLista().filter(i => estadoItem(i) === "faltou");
+    if (!itens.length || !confirm(`Remover ${itens.length} produto(s) não encontrado(s) visível(is) da lista? Os demais produtos e suas marcações serão mantidos.`)) return;
+    concluirRemocaoLista(itens.map(i => i.g));
+    return;
+  }
   const remover = e.target.closest("[data-remover-lista]");
   if (remover){
     if (!remover.closest("#listaToda")) return;
     const item = noCarrinho(remover.dataset.removerLista);
     if (!item || !confirm(`Remover ${GRUPO[item.g].nome} da lista? Os demais produtos e suas marcações serão mantidos.`)) return;
-    S.cesta = S.cesta.filter(i => i.g !== item.g);
-    salvar(); desenharRota();
-    if (S.cesta.length) $("#listaBusca")?.focus();
-    else {
-      atualizarBarra();
-      $("#rotaCorpo button")?.focus();
-    }
+    concluirRemocaoLista([item.g]);
     return;
   }
   const editar = e.target.closest("[data-qtd-merc]");

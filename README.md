@@ -101,3 +101,6 @@ Em **Ver a lista inteira**, **Baixar recorte visível (.txt)** copia somente os 
 
 ### Navegação de corredor pelo teclado
 Ao usar Anterior, Próximo ou selecionar um corredor na rota do mercado, o foco segue para o título do corredor exibido. Lista aberta, busca, filtros e marcações são mantidos. Falhas de salvamento continuam visíveis e permitem tentar novamente; o foco não gera uma gravação adicional.
+
+
+Em **Ver a lista inteira**, **Remover não encontrados visíveis** exclui, após confirmação, somente os produtos não encontrados que correspondem à busca atual. Produtos ocultos, pegos e pendentes são mantidos; sem alvos, o botão fica desativado. A ação preserva filtros, recalcula os totais e usa o salvamento existente. Se falhar, mantenha a aba aberta e use Tentar salvar lista. Não confirma compra nem pagamento.
