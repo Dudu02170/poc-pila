@@ -1876,3 +1876,41 @@ scenario('remocao em lote com falha preserva lista salva e retry esvazia com uma
  assert.equal(await p.driver.executeScript('return location.hash'),'#/casa/plano');
  assert.deepEqual((await savedGuestBasket(p)).cesta,[]);
 });
+
+scenario('limpar filtros da lista inteira restaura recorte foco e acoes sem alterar compra ou corredor',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p),total=await p.text('#mercValor');
+ await monitorQuantityTotalWrites(p);
+ assert.equal(await (await p.element('#listaLimparFiltros')).isEnabled(),false);
+ await centeredClick(p,'#rotaSoPendentes');
+ const route=await visibleRouteIds(p);
+ await p.fill('#listaBusca','Produto inexistente QA');await centeredClick(p,'#listaSoFaltantes');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),[]);
+ assert.equal(await (await p.element('#listaBaixarTxt')).isEnabled(),false);
+ assert.equal(await (await p.element('#listaLimparFiltros')).isEnabled(),true);
+ await (await p.element('#listaLimparFiltros')).sendKeys(Key.ENTER);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'listaBusca');
+ assert.equal(await (await p.element('#listaBusca')).getAttribute('value'),'');
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),false);
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ assert.deepEqual(await visibleRouteIds(p),route);
+ const ids=await p.driver.executeScript('return [...document.querySelectorAll("#listaToda [data-pega]")].map(el=>el.dataset.pega).sort()');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),ids);
+ assert.equal(ids.length,before.cesta.length);
+ await p.waitText('#listaFiltroTexto','Mostrando todos os '+before.cesta.length+' produtos da lista.');
+ assert.equal(await (await p.element('#listaLimparFiltros')).isEnabled(),false);
+ assert.equal(await (await p.element('#listaBaixarTxt')).isEnabled(),true);
+ assert.equal(await (await p.element('#listaCopiarTxt')).isEnabled(),true);
+ assert.equal(await p.text('#mercValor'),total);
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);
+ assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ // Também funciona quando somente a busca ou somente o filtro está ativo.
+ await p.fill('#listaBusca','Batata');await centeredClick(p,'#listaLimparFiltros');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),ids);
+ await centeredClick(p,'#listaSoFaltantes');await centeredClick(p,'#listaLimparFiltros');
+ assert.deepEqual(await visibleRouteIds(p,'#listaToda'),ids);
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});

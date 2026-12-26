@@ -351,3 +351,12 @@ Limites: catálogo fictício, UI/Storage reais no Chrome e falha de escrita inje
 
 
 Validação inicial: Actions 51803804594 aprovou 130/131, incluindo os 129 anteriores e o primeiro cenário novo. O segundo passou a remoção/falha/retry e falhou na espera após recarregar a lista vazia: rotear já redireciona rotas que exigem cesta para #/casa/plano. Corrigida somente essa expectativa recém-adicionada para o planejamento e URL exata, preservando a asserção de cesta vazia. Aplicação, regra de navegação e testes anteriores intactos. Sonda da função rotear real confirmou o redirecionamento; conferir nova regressão integral antes de declarar aprovação.
+
+
+## Limpar filtros da lista inteira — 26/12/2026
+
+Nova ação Limpar filtros restaura a busca vazia e desmarca Somente não encontrados, recalculando o recorte/subtotal/ações e devolvendo o foco à busca. Fica desabilitada sem critérios ativos. Limpar busca mantém seu contrato anterior; filtro de pendentes do corredor e dados da compra não mudam. Consultar/limpar não salva.
+
+Aceitação: um Selenium novo cobre consulta vazia com ambos os critérios, limpeza por teclado, foco, lista inteira restaurada, botões de cópia/download, estado do corredor preservado e critérios isolados; compara estado salvo integral, texto bruto e zero gravações. Os 131 cenários anteriores permanecem; 132 previstos. Sintaxe e handler real com DOM mínimo aprovados localmente; conferir Actions/logs no PR #2 antes de declarar regressão aprovada.
+
+Limites: Chrome/Storage isolados e catálogo fictício; sem backend Java, autenticação/PDV/pagamento reais ou serviços externos. O clique intermitente anterior na reutilização continua pendente de investigação, sem alterar asserções para contorná-lo. Branch fix/persistencia-ao-sair para qa/test-automation, dependente do PR #1 aberto; fora da main.

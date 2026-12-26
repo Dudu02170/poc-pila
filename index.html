@@ -2409,6 +2409,7 @@ function desenharRota(){
         <input class="busca" id="listaBusca" type="search" placeholder="Buscar na lista inteira por nome ou marca"
           aria-label="Buscar na lista inteira por nome ou marca" aria-controls="listaToda" aria-describedby="listaFiltroTexto">
         <button class="btn" id="listaLimparBusca" type="button">Limpar busca</button>
+        <button class="btn" id="listaLimparFiltros" type="button" aria-controls="listaToda">Limpar filtros</button>
         <label class="lembrar"><input type="checkbox" id="listaSoFaltantes"${somenteFaltantesLista ? " checked" : ""}
           aria-controls="listaToda" aria-describedby="listaFiltroTexto"> Somente não encontrados na lista inteira</label>
         <p class="sub" id="listaFiltroTexto" role="status"></p>
@@ -2479,6 +2480,14 @@ function desenharRota(){
   });
   $("#listaSoFaltantes").addEventListener("change", e => {
     somenteFaltantesLista = e.target.checked; aplicarFiltroListaToda();
+  });
+  $("#listaLimparFiltros").addEventListener("click", () => {
+    buscaListaToda = "";
+    somenteFaltantesLista = false;
+    $("#listaBusca").value = "";
+    $("#listaSoFaltantes").checked = false;
+    aplicarFiltroListaToda();
+    $("#listaBusca").focus();
   });
   $("#listaBaixarTxt").addEventListener("click", baixarRecorteLista);
   $("#listaCopiarTxt").addEventListener("click", copiarRecorteLista);
@@ -2591,6 +2600,7 @@ function aplicarFiltroListaToda(){
     visiveis += visiveisCorredor;
     corredor.hidden = !visiveisCorredor;
   });
+  $("#listaLimparFiltros").disabled = !buscaListaToda && !somenteFaltantesLista;
   $("#listaRemoverFaltantes").disabled = !recorte.some(i => estadoItem(i) === "faltou");
   $("#listaBaixarTxt").disabled = !visiveis;
   $("#listaCopiarTxt").disabled = !visiveis;
