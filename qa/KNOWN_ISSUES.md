@@ -360,3 +360,10 @@ Nova ação Limpar filtros restaura a busca vazia e desmarca Somente não encont
 Aceitação: um Selenium novo cobre consulta vazia com ambos os critérios, limpeza por teclado, foco, lista inteira restaurada, botões de cópia/download, estado do corredor preservado e critérios isolados; compara estado salvo integral, texto bruto e zero gravações. Os 131 cenários anteriores permanecem; 132 previstos. Sintaxe e handler real com DOM mínimo aprovados localmente; conferir Actions/logs no PR #2 antes de declarar regressão aprovada.
 
 Limites: Chrome/Storage isolados e catálogo fictício; sem backend Java, autenticação/PDV/pagamento reais ou serviços externos. O clique intermitente anterior na reutilização continua pendente de investigação, sem alterar asserções para contorná-lo. Branch fix/persistencia-ao-sair para qa/test-automation, dependente do PR #1 aberto; fora da main.
+
+
+## Limpeza após falha ao iniciar download do recorte — 27/12/2026
+
+Se o clique do link de download lançasse erro, o link oculto permanecia anexado ao documento, embora a URL fosse revogada. Reproduzido com a função real e DOM mínimo: um link restante antes e zero depois, uma revogação em ambos. A remoção agora fica em finally, cobrindo sucesso e falha, sem mudar o conteúdo/exportação ou o estado da compra.
+
+Aceitação: um Selenium novo força erro no início do download, confere aviso, ausência de link, revogação única, filtros/dados/escritas preservados e nova tentativa com TXT real. Os 132 anteriores ficam intactos, 133 previstos. Sintaxe aprovada; conferir Actions/logs no PR #2. Falha injetada explicitamente, sem supor bloqueio real do navegador. Chrome/Storage isolados e catálogo fictício; sem backend Java, PDV/pagamento real, migração ou serviço novo. Clique intermitente anterior na reutilização continua pendente. Branch fix/persistencia-ao-sair para qa/test-automation, PR #1 aberto; fora da main.

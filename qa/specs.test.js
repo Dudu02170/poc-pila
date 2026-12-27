@@ -1914,3 +1914,28 @@ scenario('limpar filtros da lista inteira restaura recorte foco e acoes sem alte
  await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+scenario('falha ao iniciar download remove link temporario e permite nova tentativa sem gravar',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ await p.fill('#listaBusca','Batata');
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);await monitorQuantityTotalWrites(p);
+ await p.driver.executeScript(`
+  window.__qaAnchorClick=HTMLAnchorElement.prototype.click;
+  window.__qaRevoke=URL.revokeObjectURL;window.__qaRevoked=[];
+  URL.revokeObjectURL=function(url){window.__qaRevoked.push(url);return window.__qaRevoke.call(this,url);};
+  HTMLAnchorElement.prototype.click=function(){if(this.download==='pila-recorte-da-lista.txt')throw Error('QA inicio do download bloqueado');return window.__qaAnchorClick.call(this);};
+ `);
+ try{
+  await centeredClick(p,'#listaBaixarTxt');await p.waitText('#listaRecorteTexto','Não foi possível baixar o recorte');
+  assert.equal(await p.driver.executeScript('return document.querySelectorAll("a[download]").length'),0);
+  assert.equal(await p.driver.executeScript('return window.__qaRevoked.length'),1);
+  assert.deepEqual(await visibleRouteIds(p,'#listaToda'),['batata']);
+  assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ }finally{await p.driver.executeScript('HTMLAnchorElement.prototype.click=window.__qaAnchorClick;URL.revokeObjectURL=window.__qaRevoke;');}
+ const text=await downloadedSlice14(p);assert.match(text,/- Batata \|/);
+ assert.equal(await p.driver.executeScript('return document.querySelectorAll("a[download]").length'),0);
+ await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});
