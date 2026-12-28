@@ -1939,3 +1939,26 @@ scenario('falha ao iniciar download remove link temporario e permite nova tentat
  await afterDebounce(p);assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+scenario('passo unitario sem efeito numerico nao grava e edicao direta permite recuperar',async p=>{
+ await guest(p);await basket(p);const initial=await savedGuestBasket(p);
+ const fixture={...initial,cesta:initial.cesta.map(i=>i.g==='banana'?{...i,qtd:1e20,qtdPlena:1e20}:i)};
+ await p.driver.executeScript('localStorage.setItem("pila.estado.visitante",arguments[0])',JSON.stringify(fixture));
+ await p.driver.navigate().refresh();await p.element('#catalogo');await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);await monitorQuantityTotalWrites(p);
+ for(const action of ['mais','menos']){
+  await centeredClick(p,'#catalogo [data-'+action+'="banana"]');
+  await p.alert(/não muda a quantidade.*Editar quantidade/);
+  await afterDebounce(p);
+  assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ }
+ await editQuantity(p,'banana','2');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').qtd===2,5000);
+ const after=await savedGuestBasket(p);
+ assert.deepEqual(after.cesta,before.cesta.map(i=>i.g==='banana'?{...i,qtd:2,qtdPlena:2}:i));
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await centeredClick(p,'#catalogo [data-mais="banana"]');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').qtd===3,5000);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),2);
+});

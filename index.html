@@ -2120,6 +2120,9 @@ $("#catalogo").addEventListener("click", e => {
   if (!mais && !menos && !editar) return;
   const gid = (editar || mais || menos).dataset[editar ? "qtd" : mais ? "mais" : "menos"];
   const it = noCarrinho(gid);
+  if (it && !editar && it.qtd + (mais ? 1 : -1) === it.qtd){
+    alert("Essa alteração de uma unidade não muda a quantidade na precisão disponível. Use Editar quantidade."); return;
+  }
   if (editar){
     if (!editarQuantidadeItem(it)) return;
   } else if (mais){
