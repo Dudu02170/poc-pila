@@ -374,3 +374,14 @@ Aceitação: um Selenium novo força erro no início do download, confere aviso,
 Em quantidade como 1e20, Number não representa o incremento/decremento de uma unidade; +/− mantinham a quantidade e ainda salvavam. A ação agora recusa esse passo sem mutar/gravar e orienta edição direta. Quantidades comuns conservam o fluxo. Não limita ou repara quantidade antiga nem garante aritmética exata.
 
 Aceitação: um Selenium novo prepara quantidade extrema, verifica + e − com aviso/estado bruto/dados/zero escritas, recupera com edição direta para 2 e incrementa normalmente para 3. Os 133 anteriores ficam intactos, 134 previstos. Sintaxe e reprodução aritmética aprovadas; conferir Actions/logs no PR #2. Chrome/Storage isolados e catálogo fictício; sem backend Java, PDV/pagamento real, migração ou dependência nova. Clique intermitente anterior na reutilização segue pendente. Branch fix/persistencia-ao-sair para qa/test-automation, PR #1 aberto; fora da main.
+
+
+## Limpar marcações do recorte visível — 29/12/2026
+
+Em Ver a lista inteira, Limpar marcações visíveis usa o recorte existente por nome/marca e não encontrados, independentemente do filtro do corredor. Após confirmação, volta pego/faltou para false somente nos produtos marcados do recorte. Mantém produtos, quantidades, atributos, código e dados fora do recorte; prioridade visual pego nas flags legadas continua. Sem alvos, botão desativado e handler não confirma/grava. Cancelar não modifica dados.
+
+Salva uma vez pelo fluxo existente, recalcula contagens/totais, mantém filtros e foco na busca. Falha conserva edição em memória e dados salvos anteriores; retry grava o estado atual sem repetir limpeza. Não é a remoção dos produtos, o reinício de compra ou a limpeza do corredor inteiro.
+
+Aceitação: dois Selenium novos, 136 previstos com os 134 anteriores intactos, cobrem confirmação/cancelamento/teclado, busca, filtros independentes, marcações legadas, múltiplos corredores, ausência de alvos, duas limpezas, preservação integral de produtos/atributos, escritas/foco/recarga e falha/retry com uma gravação. Sonda do handler real com DOM mínimo e sintaxe locais; conferir regressão integral/logs no Actions/PR #2. O clique intermitente anterior na reutilização permanece pendente.
+
+Limites: Chrome/Storage isolados, catálogo fictício e falha de escrita injetada. Sem backend Java, autenticação/PDV/pagamento reais, exclusão mútua entre abas, dependência nova, migração ou envio externo. Branch fix/persistencia-ao-sair para qa/test-automation, PR #2 dependente do PR #1 aberto; fora da main.

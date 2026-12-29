@@ -104,3 +104,6 @@ Ao usar Anterior, Próximo ou selecionar um corredor na rota do mercado, o foco 
 
 
 Em **Ver a lista inteira**, **Remover não encontrados visíveis** exclui, após confirmação, somente os produtos não encontrados que correspondem à busca atual. Produtos ocultos, pegos e pendentes são mantidos; sem alvos, o botão fica desativado. A ação preserva filtros, recalcula os totais e usa o salvamento existente. Se falhar, mantenha a aba aberta e use Tentar salvar lista. Não confirma compra nem pagamento.
+
+
+Em **Ver a lista inteira**, **Limpar marcações visíveis** pede confirmação para voltar a pegar os produtos marcados no recorte atual. Limpa pego/não encontrado apenas nos resultados da busca e do filtro; mantém produtos, quantidades, atributos e marcações ocultas. Os filtros permanecem, e o foco volta à busca. Falha de salvamento conserva a edição nesta aba e permite Tentar salvar lista.

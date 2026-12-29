@@ -2417,6 +2417,8 @@ function desenharRota(){
           aria-controls="listaToda" aria-describedby="listaFiltroTexto"> Somente não encontrados na lista inteira</label>
         <p class="sub" id="listaFiltroTexto" role="status"></p>
         <p class="sub" id="listaSubtotalRecorte" role="status"></p>
+        <button class="btn btn-n" id="listaLimparMarcacoes" type="button" aria-describedby="listaMarcacoesAjuda">Limpar marcações visíveis</button>
+        <p class="sub" id="listaMarcacoesAjuda">Limpa, após confirmação, pego e não encontrado apenas nos produtos desta consulta. Não remove produtos nem altera quantidades.</p>
         <button class="btn btn-n" id="listaRemoverFaltantes" type="button" aria-describedby="listaRemocaoAjuda">Remover não encontrados visíveis</button>
         <p class="sub" id="listaRemocaoAjuda">Remove, após confirmação, somente os não encontrados desta busca. Os demais produtos e suas marcações serão mantidos.</p>
         <button class="btn btn-v" id="listaBaixarTxt" type="button" aria-describedby="listaRecorteAjuda">Baixar recorte visível (.txt)</button>
@@ -2492,6 +2494,7 @@ function desenharRota(){
     aplicarFiltroListaToda();
     $("#listaBusca").focus();
   });
+  $("#listaLimparMarcacoes").addEventListener("click", limparMarcacoesRecorte);
   $("#listaBaixarTxt").addEventListener("click", baixarRecorteLista);
   $("#listaCopiarTxt").addEventListener("click", copiarRecorteLista);
   aplicarFiltroListaToda();
@@ -2512,6 +2515,14 @@ function limparMarcacoesCorredor(n){
   marcados.forEach(i => { i.pego = false; i.faltou = false; });
   salvar(); desenharRota();
   $("#rotaTituloCorredor").focus();
+}
+function limparMarcacoesRecorte(){
+  const marcados = itensRecorteLista().filter(i => estadoItem(i) !== "aberto");
+  if (!marcados.length) return;
+  if (!confirm(`Limpar as marcações de pego e não encontrado de ${marcados.length} produto(s) visível(is)? Produtos, quantidades e marcações fora desta consulta serão mantidos.`)) return;
+  marcados.forEach(i => { i.pego = false; i.faltou = false; });
+  salvar(); desenharRota();
+  $("#listaBusca").focus();
 }
 function aplicarFiltroRota(){
   const linhas = $$("#itensCorredor .pegar-linha");
@@ -2606,6 +2617,7 @@ function aplicarFiltroListaToda(){
     corredor.hidden = !visiveisCorredor;
   });
   $("#listaLimparFiltros").disabled = !buscaListaToda && !somenteFaltantesLista;
+  $("#listaLimparMarcacoes").disabled = !recorte.some(i => estadoItem(i) !== "aberto");
   $("#listaRemoverFaltantes").disabled = !recorte.some(i => estadoItem(i) === "faltou");
   $("#listaBaixarTxt").disabled = !visiveis;
   $("#listaCopiarTxt").disabled = !visiveis;
