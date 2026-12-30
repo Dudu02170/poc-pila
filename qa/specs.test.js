@@ -2024,3 +2024,81 @@ scenario('limpar marcacoes do recorte com falha conserva memoria e retry grava u
  await p.driver.navigate().refresh();await p.element('#v-rota.ativa');
  assert.deepEqual(await savedGuestBasket(p),expected);
 });
+
+
+async function orderedRouteIds30(p){
+ return p.driver.executeScript('return [...document.querySelectorAll("#listaToda .pegar-linha")].filter(row=>!row.hidden&&!row.closest(".corredor").hidden).map(row=>row.querySelector("[data-pega]").dataset.pega)');
+}
+async function selectListOrder30(p,value){
+ const field=await p.element('#listaOrdem');
+ await p.driver.executeScript('arguments[0].scrollIntoView({block:"center",behavior:"instant"})',field);
+ await p.select('#listaOrdem',value);
+}
+scenario('ordena lista inteira por nome dentro dos corredores preservando filtros e identidade da edicao',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p),progress=await p.text('#mercPegos'),total=await p.text('#bTotal');
+ await monitorQuantityTotalWrites(p);
+ assert.deepEqual(await orderedRouteIds30(p),['banana','batata','tomate','cafe']);
+ assert.equal(await (await p.element('#listaOrdem')).getAttribute('aria-controls'),'listaToda');
+ await selectListOrder30(p,'nome-desc');
+ assert.deepEqual(await orderedRouteIds30(p),['tomate','batata','banana','cafe'],'Cafe continua no corredor 6');
+ await selectListOrder30(p,'nome');assert.deepEqual(await orderedRouteIds30(p),['banana','batata','tomate','cafe']);
+ await selectListOrder30(p,'');assert.deepEqual(await orderedRouteIds30(p),['banana','batata','tomate','cafe']);
+ await selectListOrder30(p,'nome-desc');await centeredClick(p,'#rotaSoPendentes');
+ const route=await visibleRouteIds(p);
+ await p.fill('#listaBusca',' BATATA ');await centeredClick(p,'#listaSoFaltantes');
+ assert.deepEqual(await orderedRouteIds30(p),['batata']);
+ await (await p.element('#listaLimparFiltros')).sendKeys(Key.ENTER);
+ assert.equal(await p.driver.executeScript('return document.activeElement.id'),'listaBusca');
+ assert.equal(await (await p.element('#listaOrdem')).getAttribute('value'),'nome-desc');
+ assert.equal(await (await p.element('#listaSoFaltantes')).isSelected(),false);
+ assert.equal(await (await p.element('#rotaSoPendentes')).isSelected(),true);
+ assert.deepEqual(await visibleRouteIds(p),route);
+ assert.deepEqual(await orderedRouteIds30(p),['tomate','batata','banana','cafe']);
+ await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.equal(await p.text('#mercPegos'),progress);assert.equal(await p.text('#bTotal'),total);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await editMarketQuantity(p,'#listaToda','banana','2,25');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').qtd===2.25,5000);
+ const expected=quantityEdited(before,'banana',2.25);
+ assert.deepEqual(await savedGuestBasket(p),expected);
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ assert.equal(await (await p.element('#listaOrdem')).getAttribute('value'),'nome-desc');
+ assert.deepEqual(await orderedRouteIds30(p),['tomate','batata','banana','cafe']);
+ assert.equal(await p.driver.executeScript('return document.activeElement.dataset.qtdMerc'),'banana');
+ await p.driver.navigate().refresh();await p.element('#v-rota.ativa #listaOrdem');
+ assert.equal(await (await p.element('#listaOrdem')).getAttribute('value'),'');
+ assert.deepEqual(await orderedRouteIds30(p),['banana','batata','tomate','cafe']);
+ assert.deepEqual(await savedGuestBasket(p),expected);
+});
+
+scenario('TXT e clipboard seguem ordem por nome e conclusao antiga nao substitui novo recorte',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);await monitorQuantityTotalWrites(p);
+ await selectListOrder30(p,'nome-desc');
+ const names=text=>[...text.matchAll(/^- (.*?) \|/gm)].map(m=>m[1]);
+ const descending=await downloadedSlice14(p);
+ assert.deepEqual(names(descending),['Tomate','Batata','Banana','Café torrado']);
+ assert.match(descending,/Ordem dos produtos em cada corredor: Nome \(Z–A\)\./);
+ assert.ok(descending.indexOf('Corredor 1 —')<descending.indexOf('Corredor 6 —'));
+ await p.driver.executeScript('window.__qaOrderCopies=[];Object.defineProperty(navigator,"clipboard",{configurable:true,value:{writeText:text=>new Promise((resolve,reject)=>window.__qaOrderCopies.push({text,resolve,reject}))}});');
+ await centeredClick(p,'#listaCopiarTxt');
+ assert.equal(await p.driver.executeScript('return window.__qaOrderCopies[0].text'),descending);
+ await selectListOrder30(p,'nome');
+ await p.driver.executeAsyncScript('const done=arguments[arguments.length-1];window.__qaOrderCopies[0].resolve();setTimeout(()=>done(true),0)');
+ assert.equal(await p.driver.executeScript('return document.getElementById("listaRecorteTexto").textContent'),'');
+ await centeredClick(p,'#listaCopiarTxt');
+ await p.driver.executeAsyncScript('const done=arguments[arguments.length-1];window.__qaOrderCopies[1].resolve();setTimeout(()=>done(true),0)');
+ await p.waitText('#listaRecorteTexto','Recorte copiado.');
+ const ascending=await p.driver.executeScript('return window.__qaOrderCopies[1].text');
+ assert.deepEqual(names(ascending),['Banana','Batata','Tomate','Café torrado']);
+ assert.match(ascending,/Ordem dos produtos em cada corredor: Nome \(A–Z\)\./);
+ assert.equal(await downloadedSlice14(p),ascending);
+ assert.deepEqual(await orderedRouteIds30(p),['banana','batata','tomate','cafe']);
+ await afterDebounce(p);
+ assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});

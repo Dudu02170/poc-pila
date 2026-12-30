@@ -385,3 +385,12 @@ Salva uma vez pelo fluxo existente, recalcula contagens/totais, mantém filtros 
 Aceitação: dois Selenium novos, 136 previstos com os 134 anteriores intactos, cobrem confirmação/cancelamento/teclado, busca, filtros independentes, marcações legadas, múltiplos corredores, ausência de alvos, duas limpezas, preservação integral de produtos/atributos, escritas/foco/recarga e falha/retry com uma gravação. Sonda do handler real com DOM mínimo e sintaxe locais; conferir regressão integral/logs no Actions/PR #2. O clique intermitente anterior na reutilização permanece pendente.
 
 Limites: Chrome/Storage isolados, catálogo fictício e falha de escrita injetada. Sem backend Java, autenticação/PDV/pagamento reais, exclusão mútua entre abas, dependência nova, migração ou envio externo. Branch fix/persistencia-ao-sair para qa/test-automation, PR #2 dependente do PR #1 aberto; fora da main.
+
+
+## 30/12/2026 — Ordenar a lista inteira por nome
+
+A–Z/Z–A usam pt-BR com números naturais e acentos/caixa equivalentes dentro de cada corredor; padrão continua por gôndola. A projeção usa cópia filtrada, mantém a sequência dos corredores e as ações por identidade. Combina busca/não encontrados sem interferir no filtro do corredor; limpar filtros mantém a ordem. Redesenho/edição preserva a seleção nesta aba; carregar/reler retorna ao padrão. TXT/clipboard seguem a mesma ordem e identificam a opção ativa. Consultar não lê/grava Storage nem reordena dados salvos.
+
+Aceitação: dois Selenium novos cobrem ambos os sentidos/padrão, filtros/limpeza, totais/dados/escritas intactos, edição do produto correto com uma gravação, recarga, TXT real e clipboard controlado com conclusão antiga ignorada após mudar a ordem. Os 136 anteriores e asserções permanecem, 138 previstos; conferir Actions/logs. Sintaxe e seis projeções do código real com DOM mínimo aprovadas, incluindo nomes com números/acentos e texto literal. Isso não substitui navegador.
+
+Limites: catálogo/preços fictícios e Chrome/Storage/arquivo isolados; clipboard adaptado explicitamente, sem validar permissões do sistema. Sem backend Java, autenticação/PDV/pagamento reais, exclusão mútua, migração, dependência ou envio externo. Clique interceptado intermitente anterior na reutilização continua pendente. Branch fix/persistencia-ao-sair, PR #2 para qa/test-automation depende do PR #1 aberto; fora da main.

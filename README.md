@@ -107,3 +107,6 @@ Em **Ver a lista inteira**, **Remover não encontrados visíveis** exclui, após
 
 
 Em **Ver a lista inteira**, **Limpar marcações visíveis** pede confirmação para voltar a pegar os produtos marcados no recorte atual. Limpa pego/não encontrado apenas nos resultados da busca e do filtro; mantém produtos, quantidades, atributos e marcações ocultas. Os filtros permanecem, e o foco volta à busca. Falha de salvamento conserva a edição nesta aba e permite Tentar salvar lista.
+
+
+Em **Ver a lista inteira**, ordene os produtos por **Nome (A–Z)** ou **Nome (Z–A)** dentro de cada corredor. O padrão por gôndola e a sequência dos corredores são preservados. A ordem acompanha filtros, edições, cópia e TXT sem alterar a compra salva; Limpar filtros mantém a seleção. Recarregar ou reler a lista restaura o padrão.
