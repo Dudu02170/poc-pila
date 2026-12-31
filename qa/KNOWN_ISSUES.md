@@ -394,3 +394,12 @@ A–Z/Z–A usam pt-BR com números naturais e acentos/caixa equivalentes dentro
 Aceitação: dois Selenium novos cobrem ambos os sentidos/padrão, filtros/limpeza, totais/dados/escritas intactos, edição do produto correto com uma gravação, recarga, TXT real e clipboard controlado com conclusão antiga ignorada após mudar a ordem. Os 136 anteriores e asserções permanecem, 138 previstos; conferir Actions/logs. Sintaxe e seis projeções do código real com DOM mínimo aprovadas, incluindo nomes com números/acentos e texto literal. Isso não substitui navegador.
 
 Limites: catálogo/preços fictícios e Chrome/Storage/arquivo isolados; clipboard adaptado explicitamente, sem validar permissões do sistema. Sem backend Java, autenticação/PDV/pagamento reais, exclusão mútua, migração, dependência ou envio externo. Clique interceptado intermitente anterior na reutilização continua pendente. Branch fix/persistencia-ao-sair, PR #2 para qa/test-automation depende do PR #1 aberto; fora da main.
+
+
+## 31/12/2026 — Limpeza dos downloads JSON e TXT completo
+
+Reproduzido nos três escritores: se o clique do link lança erro, ele permanecia no documento, embora a URL já fosse revogada. Cópia inválida, cópia da edição desta aba (inclusive pendente de salvar) e TXT completo agora removem o link em finally, no sucesso e na falha. Mantêm conteúdo, avisos, revogação e política de persistência existentes. O recorte TXT já possuía essa proteção.
+
+Aceitação: três Selenium novos cobrem erro de clique injetado por nome de arquivo, zero links restantes, revogação única da URL criada, nenhum arquivo no negativo, armazenamento/sessão/visualização/escritas preservados e recuperação com download real do JSON original inválido, JSON da edição pendente e TXT completo. Os 138 anteriores e asserções intactos; 141 previstos. Sonda dos três caminhos reais com DOM mínimo reproduziu um link antes e zero depois, com uma revogação; sintaxe aprovada. Conferir Actions/logs no PR #2.
+
+Limites: Chrome/Storage/arquivos isolados e catálogo fictício; falha de clique controlada não comprova bloqueio natural do navegador. Sem backend Java, autenticação/PDV/pagamento reais, migração, dependência ou envio externo. Intermitência anterior de clique na reutilização continua pendente de investigação, sem alterar asserções para contorná-la. Branch fix/persistencia-ao-sair para qa/test-automation, PR #1 aberto; fora da main.

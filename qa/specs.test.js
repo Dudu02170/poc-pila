@@ -2102,3 +2102,60 @@ scenario('TXT e clipboard seguem ordem por nome e conclusao antiga nao substitui
  assert.deepEqual(await savedGuestBasket(p),before);assert.equal(await guestRaw(p),raw);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+
+for(const kind of ['aba pendente','conteudo invalido','TXT completo'])scenario('falha no clique de download limpa recursos e recupera '+kind,async p=>{
+ await guest(p);await basket(p);await afterDebounce(p);
+ const original=await savedGuestBasket(p);
+ let filename,button,status,message,expected,invalidRaw;
+ if(kind==='aba pendente'){
+  await failStateWrites(p);await centeredClick(p,'#catalogo [data-mais="banana"]');
+  await p.waitText('#salvamentoAviso','Não foi possível salvar');await afterDebounce(p);
+  expected={...original,cesta:incrementedBasket(original,'banana')};
+  filename='pila-lista-desta-aba.json';button='#copiarListaDaAba';status='#recuperacaoTexto';
+  message='Não foi possível solicitar a lista desta aba';
+ }else if(kind==='conteudo invalido'){
+  invalidRaw='{lista QA inválida\n';
+  await corruptGuest(p,invalidRaw);await temporaryBasket(p);
+  filename='pila-lista-local.json';button='#copiarListaInvalida';status='#recuperacaoTexto';
+  message='Não foi possível solicitar a cópia';
+ }else{
+  await openCopy(p);await afterDebounce(p);
+  filename='pila-lista-de-compras.txt';button='#baixarListaCompras';status='#listaComprasTexto';
+  message='Não foi possível baixar a lista de compras';
+ }
+ const storage=()=>p.driver.executeScript('return Object.fromEntries(Object.keys(localStorage).sort().map(key=>[key,localStorage.getItem(key)]))');
+ const before=await storage(),files=await readdir(p.downloadDir),session=await localSession(p);
+ const displayed=kind==='TXT completo'?null:await visibleBasket(p);
+ await monitorQuantityTotalWrites(p);
+ await p.driver.executeScript(
+  'window.__qaDownloadClick31=HTMLAnchorElement.prototype.click;window.__qaDownloadRevoke31=URL.revokeObjectURL;window.__qaDownloadFailedURLs31=[];window.__qaDownloadRevoked31=[];const filename=arguments[0];HTMLAnchorElement.prototype.click=function(){if(this.download===filename){window.__qaDownloadFailedURLs31.push(this.href);throw Error("QA inicio de download falhou")}return window.__qaDownloadClick31.call(this)};URL.revokeObjectURL=function(url){window.__qaDownloadRevoked31.push(url);return window.__qaDownloadRevoke31.call(this,url)};',filename);
+ try{
+  await centeredClick(p,button);await p.waitText(status,message);
+  assert.equal(await p.driver.executeScript('return document.querySelectorAll("a[download]").length'),0);
+  const failed=await p.driver.executeScript('return window.__qaDownloadFailedURLs31');
+  assert.equal(failed.length,1);assert.match(failed[0],/^blob:/);
+  assert.deepEqual(await p.driver.executeScript('return window.__qaDownloadRevoked31'),failed);
+  assert.deepEqual(await readdir(p.downloadDir),files);
+  assert.deepEqual(await storage(),before);
+  if(displayed)assert.deepEqual(await visibleBasket(p),displayed);
+  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ }finally{
+  await p.driver.executeScript('HTMLAnchorElement.prototype.click=window.__qaDownloadClick31;URL.revokeObjectURL=window.__qaDownloadRevoke31;');
+ }
+ if(kind==='aba pendente'){
+  await downloadedDraft(p,expected);await p.waitText('#salvamentoAviso','Não foi possível salvar');
+  assert.deepEqual(await savedGuestBasket(p),original);
+ }else if(kind==='conteudo invalido'){
+  await downloadedInvalidCopy(p,invalidRaw);await p.waitText('#salvamentoAviso','lista desta aba é temporária');
+  assert.equal(await guestRaw(p),invalidRaw);
+ }else{
+  const file=await downloadedShoppingText(p),text=await readFile(file,'utf8');
+  assert.match(text,/PILA — Lista de compras/);assert.match(text,/- Banana \|/);
+  assert.match(text,/Total estimado: R\$/);
+ }
+ assert.equal(await p.driver.executeScript('return document.querySelectorAll("a[download]").length'),0);
+ assert.deepEqual(await storage(),before);assert.equal(await localSession(p),session);
+ if(displayed)assert.deepEqual(await visibleBasket(p),displayed);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+});

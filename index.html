@@ -1442,37 +1442,41 @@ $("#lerNovamente").addEventListener("click", () => {
 });
 $("#copiarListaInvalida").addEventListener("click", () => {
   if (!USUARIO || !leituraBloqueada || typeof rawInvalido !== "string") return;
-  let url;
+  let url,link;
   try {
     const raw = localStorage.getItem("pila.estado." + USUARIO.id);
     if (raw === null) throw new Error("Sem dados");
     url = URL.createObjectURL(new Blob([raw], { type:"application/json;charset=utf-8" }));
-    const link = document.createElement("a");
+    link = document.createElement("a");
     link.href = url; link.download = "pila-lista-local.json"; link.hidden = true;
-    document.body.appendChild(link); link.click(); link.remove();
+    document.body.appendChild(link); link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     $("#recuperacaoTexto").textContent = "Download solicitado. Confira a cópia antes de substituir os dados inválidos. O arquivo não é reparado nem importado.";
   } catch (e) {
     if (url) URL.revokeObjectURL(url);
     $("#recuperacaoTexto").textContent = "Não foi possível solicitar a cópia. Os dados não foram alterados.";
+  } finally {
+    link?.remove();
   }
 });
 function baixarListaDaAba(status){
   if (!USUARIO) return;
   const texto = $(status);
-  let url;
+  let url,link;
   try {
     const { busca, ...resto } = S;
     const raw = JSON.stringify(resto, null, 2);
     url = URL.createObjectURL(new Blob([raw], { type:"application/json;charset=utf-8" }));
-    const link = document.createElement("a");
+    link = document.createElement("a");
     link.href = url; link.download = "pila-lista-desta-aba.json"; link.hidden = true;
-    document.body.appendChild(link); link.click(); link.remove();
+    document.body.appendChild(link); link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     texto.textContent = "Download da lista desta aba solicitado. Confira o arquivo antes de recarregar ou fechar. A lista salva não foi alterada. Não há importação automática.";
   } catch (e) {
     if (url) URL.revokeObjectURL(url);
     texto.textContent = "Não foi possível solicitar a lista desta aba. Mantenha a aba aberta e tente novamente; os dados não foram alterados.";
+  } finally {
+    link?.remove();
   }
   medirTopo();
 }
@@ -1497,17 +1501,19 @@ $("#baixarListaCompras").addEventListener("click", () => {
   if (!USUARIO) return;
   const texto = $("#listaComprasTexto");
   if (!S.cesta.length){ texto.textContent = "A lista está vazia. Adicione produtos antes de baixar."; return; }
-  let url;
+  let url,link;
   try {
     url = URL.createObjectURL(new Blob([textoListaCompras()], { type:"text/plain;charset=utf-8" }));
-    const link = document.createElement("a");
+    link = document.createElement("a");
     link.href = url; link.download = "pila-lista-de-compras.txt"; link.hidden = true;
-    document.body.appendChild(link); link.click(); link.remove();
+    document.body.appendChild(link); link.click();
     setTimeout(() => URL.revokeObjectURL(url), 1000);
     texto.textContent = "Download da lista de compras solicitado. Confira o arquivo; a compra e a cópia de restauração não foram alteradas.";
   } catch (e) {
     if (url) URL.revokeObjectURL(url);
     texto.textContent = "Não foi possível baixar a lista de compras. Tente novamente; os dados não foram alterados.";
+  } finally {
+    link?.remove();
   }
 });
 $("#usarListaTemporaria").addEventListener("click", () => {
