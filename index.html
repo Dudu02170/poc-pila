@@ -2428,6 +2428,8 @@ function desenharRota(){
             <option value="">Gôndola (padrão)</option>
             <option value="nome">Nome (A–Z)</option>
             <option value="nome-desc">Nome (Z–A)</option>
+            <option value="subtotal">Menor subtotal</option>
+            <option value="subtotal-desc">Maior subtotal</option>
           </select>
         </label>
         <p class="sub" id="listaOrdemAjuda">Mantém a sequência dos corredores. Limpar filtros mantém a ordem escolhida nesta aba.</p>
@@ -2566,6 +2568,7 @@ function itensRecorteLista(){
 }
 function compararItensLista(a,b){
   const ga = GRUPO[a.g], gb = GRUPO[b.g];
+  if (ordemListaToda === "subtotal" || ordemListaToda === "subtotal-desc") return ga.corredor - gb.corredor || (subtotal(a)-subtotal(b)) * (ordemListaToda === "subtotal-desc" ? -1 : 1);
   return ga.corredor - gb.corredor || (ordemListaToda
     ? ga.nome.localeCompare(gb.nome, "pt-BR", {sensitivity:"base",numeric:true}) * (ordemListaToda === "nome-desc" ? -1 : 1)
     : ga.gond.localeCompare(gb.gond));
@@ -2577,7 +2580,7 @@ function textoRecorteLista(itens){
   const linhas = ["PILA — Recorte da lista de compras", `Produtos no recorte: ${itens.length} de ${S.cesta.length}`,
     `Busca por nome ou marca: ${normalizarBusca(buscaListaToda) ? "ativa" : "sem busca"}`,
     `Somente não encontrados: ${somenteFaltantesLista ? "sim" : "não"}`,
-    ...(ordemListaToda ? ["Ordem dos produtos em cada corredor: " + (ordemListaToda === "nome-desc" ? "Nome (Z–A)." : "Nome (A–Z).")] : []),
+    ...(ordemListaToda ? ["Ordem dos produtos em cada corredor: " + ({nome:"Nome (A–Z).","nome-desc":"Nome (Z–A).",subtotal:"Menor subtotal.","subtotal-desc":"Maior subtotal."}[ordemListaToda])] : []),
     "Consulta parcial; não indica compra concluída."];
   const corredores = agrupaPorCorredor(itens);
   if (ordemListaToda) Object.values(corredores).forEach(lista => lista.sort(compararItensLista));

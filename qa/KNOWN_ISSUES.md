@@ -403,3 +403,12 @@ Reproduzido nos três escritores: se o clique do link lança erro, ele permaneci
 Aceitação: três Selenium novos cobrem erro de clique injetado por nome de arquivo, zero links restantes, revogação única da URL criada, nenhum arquivo no negativo, armazenamento/sessão/visualização/escritas preservados e recuperação com download real do JSON original inválido, JSON da edição pendente e TXT completo. Os 138 anteriores e asserções intactos; 141 previstos. Sonda dos três caminhos reais com DOM mínimo reproduziu um link antes e zero depois, com uma revogação; sintaxe aprovada. Conferir Actions/logs no PR #2.
 
 Limites: Chrome/Storage/arquivos isolados e catálogo fictício; falha de clique controlada não comprova bloqueio natural do navegador. Sem backend Java, autenticação/PDV/pagamento reais, migração, dependência ou envio externo. Intermitência anterior de clique na reutilização continua pendente de investigação, sem alterar asserções para contorná-la. Branch fix/persistencia-ao-sair para qa/test-automation, PR #1 aberto; fora da main.
+
+
+## 01/01/2027 — Ordenar lista inteira por subtotal
+
+Menor/Maior subtotal usa preço da marca exibida multiplicado pela quantidade, dentro de cada corredor; mantém sequência dos corredores e empates na ordem salva. Combina filtros e TXT/clipboard pela projeção existente. Consultar não grava; edição explícita de quantidade reaplica a ordem. Limpar filtros mantém seleção; recarga restaura padrão.
+
+Aceitação: um Selenium novo cobre ambas as direções, TXT real, interseção/limpeza, ausência de escritas, edição por identidade com uma gravação e recarga. Os 141 anteriores e asserções permanecem; 142 previstos. Conferir Actions/logs no PR #2. Intermitência anterior de clique na reutilização segue pendente; não é corrigida por execução verde.
+
+Catálogo/preços fictícios, Chrome/Storage isolados; sem backend Java, autenticação/PDV/pagamento real, migração, dependência ou envio externo. Branch fix/persistencia-ao-sair para qa/test-automation, dependente do PR #1 aberto; fora da main.

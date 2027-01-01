@@ -2159,3 +2159,33 @@ for(const kind of ['aba pendente','conteudo invalido','TXT completo'])scenario('
  if(displayed)assert.deepEqual(await visibleBasket(p),displayed);
  assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
 });
+
+scenario('subtotal ordena recorte e TXT por corredor sem gravar e reaplica apos editar quantidade',async p=>{
+ await pendingRouteFixture(p);await centeredClick(p,'#dobraLista summary');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).abreLista===true,5000);await afterDebounce(p);
+ const before=await savedGuestBasket(p),raw=await guestRaw(p);
+ const prices=await p.driver.executeScript('return Object.fromEntries(S.cesta.map(i=>[i.g,produtoDe(i).p]))');
+ const ascending=['banana','batata','tomate'].sort((a,b)=>prices[a]-prices[b]).concat('cafe');
+ const descending=['banana','batata','tomate'].sort((a,b)=>prices[b]-prices[a]).concat('cafe');
+ await monitorQuantityTotalWrites(p);
+ await selectListOrder30(p,'subtotal');assert.deepEqual(await orderedRouteIds30(p),ascending);
+ await selectListOrder30(p,'subtotal-desc');assert.deepEqual(await orderedRouteIds30(p),descending);
+ const text=await downloadedSlice14(p);
+ const names={banana:'Banana',batata:'Batata',tomate:'Tomate',cafe:'Café torrado'};
+ assert.deepEqual([...text.matchAll(/^- (.*?) \|/gm)].map(m=>m[1]),descending.map(id=>names[id]));
+ assert.match(text,/Ordem dos produtos em cada corredor: Maior subtotal\./);
+ await p.fill('#listaBusca','BATATA');await centeredClick(p,'#listaSoFaltantes');
+ assert.deepEqual(await orderedRouteIds30(p),['batata']);
+ await centeredClick(p,'#listaLimparFiltros');assert.deepEqual(await orderedRouteIds30(p),descending);
+ assert.equal(await (await p.element('#listaOrdem')).getAttribute('value'),'subtotal-desc');
+ await afterDebounce(p);assert.equal(await guestRaw(p),raw);assert.deepEqual(await savedGuestBasket(p),before);
+ assert.deepEqual(await p.driver.executeScript('return window.__qaTotalWrites'),[]);
+ await editMarketQuantity(p,'#listaToda','banana','100');
+ await p.driver.wait(async()=>(await savedGuestBasket(p)).cesta.find(i=>i.g==='banana').qtd===100,5000);
+ const after=await savedGuestBasket(p);assert.deepEqual(after,quantityEdited(before,'banana',100));
+ assert.equal((await orderedRouteIds30(p))[0],'banana');
+ assert.equal(await p.driver.executeScript('return window.__qaTotalWrites.length'),1);
+ await p.driver.navigate().refresh();await p.element('#v-rota.ativa #listaOrdem');
+ assert.equal(await (await p.element('#listaOrdem')).getAttribute('value'),'');
+ assert.deepEqual(await savedGuestBasket(p),after);
+});
